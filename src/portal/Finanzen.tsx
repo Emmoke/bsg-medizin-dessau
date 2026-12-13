@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Plus, Pencil, Trash2, FileDown, Mail, CheckCircle2, Ban, Download, Wallet, Landmark, TrendingUp, TrendingDown, AlertTriangle, Repeat, Receipt, HeartHandshake, FileSignature } from 'lucide-react';
 import { aktualisieren, entfernen, hinzufuegen, neueId, speichereEintrag, vereinAendern } from '../daten/speicher';
+import { kassenwartWechsel } from '../daten/kassenwart';
 import { datumKurz, ibanGueltig, tagIso } from '../daten/auswertung';
 import { KATEGORIEN, SPHAEREN, beitragslauf, eur, jahresauswertung, kontostand, naechsteNummer, summe, ueberfaellig } from '../daten/finanzen';
 import { pdfAlsDaten, pdfHerunterladen } from '../daten/pdf';
@@ -311,6 +312,18 @@ function Beitraege({ d }: SeitenProps) {
 function Einstellungen({ d }: SeitenProps) {
   const [f, setF] = useState<Finanzeinstellungen>({ ...STANDARD, ...d.verein.finanzen });
   const setze = <K extends keyof Finanzeinstellungen>(k: K, v: Finanzeinstellungen[K]) => setF((x) => ({ ...x, [k]: v }));
+  const konten = [...d.benutzer]
+    .filter((b) => b.aktiv || b.id === f.kassenwartId)
+    .sort((a, b) => `${a.nachname} ${a.vorname}`.localeCompare(`${b.nachname} ${b.vorname}`, 'de'));
+  const speichern = () => {
+    if (f.iban && !ibanGueltig(f.iban)) return hinweis('IBAN prüfen', 'fehler');
+    const wechsel = kassenwartWechsel(d.benutzer, d.verein.finanzen?.kassenwartId, f.kassenwartId || undefined);
+    for (const u of wechsel.benutzer) {
+      aktualisieren('benutzer', u.id, { rolle: u.rolle, kassenwartAutomatisch: !!u.kassenwartAutomatisch, rolleVorKassenwart: u.rolleVorKassenwart ?? '' });
+    }
+    vereinAendern({ finanzen: { ...f, kassenwartId: f.kassenwartId || '', kassenwart: f.kassenwartId ? wechsel.name : '' } }, wechsel.protokoll || 'Finanzeinstellungen geändert');
+    hinweis('Gespeichert');
+  };
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <Karte titel="Bankverbindung">
@@ -319,7 +332,11 @@ function Einstellungen({ d }: SeitenProps) {
           <Feld label="IBAN" fehler={f.iban && !ibanGueltig(f.iban) ? 'IBAN ungültig' : undefined}><Eingabe value={f.iban} onChange={(e) => setze('iban', e.target.value)} /></Feld>
           <div className="grid grid-cols-2 gap-3"><Feld label="BIC"><Eingabe value={f.bic ?? ''} onChange={(e) => setze('bic', e.target.value)} /></Feld><Feld label="Bank"><Eingabe value={f.bank ?? ''} onChange={(e) => setze('bank', e.target.value)} /></Feld></div>
           <div className="grid grid-cols-2 gap-3"><Feld label="Anfangsbestand Kasse (€)"><Eingabe type="number" step="0.01" value={f.anfangsbestandKasse} onChange={(e) => setze('anfangsbestandKasse', Number(e.target.value))} /></Feld><Feld label="Anfangsbestand Bank (€)"><Eingabe type="number" step="0.01" value={f.anfangsbestandBank} onChange={(e) => setze('anfangsbestandBank', Number(e.target.value))} /></Feld></div>
-          <div className="grid grid-cols-2 gap-3"><Feld label="Zahlungsziel (Tage)"><Eingabe type="number" value={f.zahlungsziel} onChange={(e) => setze('zahlungsziel', Number(e.target.value))} /></Feld><Feld label="Kassenwart / Ansprechpartner"><Eingabe value={f.kassenwart ?? ''} onChange={(e) => setze('kassenwart', e.target.value)} /></Feld></div>
+          <div className="grid grid-cols-2 gap-3"><Feld label="Zahlungsziel (Tage)"><Eingabe type="number" value={f.zahlungsziel} onChange={(e) => setze('zahlungsziel', Number(e.target.value))} /></Feld>
+            <Feld label="Kassenwart" hinweis="Das Konto erhält die Rolle Buchhaltung. Vorstand, Admin und eine extra vergebene Buchhaltung bleiben unverändert. Beim Wechsel bekommt nur der automatische Kassenwart seine alte Rolle zurück.">
+              <Auswahl value={f.kassenwartId ?? ''} onChange={(e) => setze('kassenwartId', e.target.value)} optionen={[{ wert: '', text: 'Kein Konto' }, ...konten.map((b) => ({ wert: b.id, text: `${b.nachname}, ${b.vorname}` }))]} />
+            </Feld>
+          </div>
         </div>
       </Karte>
       <Karte titel="Steuer & Gemeinnützigkeit">
@@ -331,7 +348,7 @@ function Einstellungen({ d }: SeitenProps) {
           <Feld label="Steuerhinweis auf Rechnungen (optional)" hinweis="Mit dem Steuerberater abstimmen, z. B. Hinweis zur Umsatzsteuerbefreiung"><Textbereich rows={2} value={f.steuerhinweis ?? ''} onChange={(e) => setze('steuerhinweis', e.target.value)} /></Feld>
         </div>
       </Karte>
-      <div className="lg:col-span-2"><Knopf art="primaer" onClick={() => { if (f.iban && !ibanGueltig(f.iban)) return hinweis('IBAN prüfen', 'fehler'); vereinAendern({ finanzen: f }, 'Finanzeinstellungen geändert'); hinweis('Gespeichert'); }}>Einstellungen speichern</Knopf></div>
+      <div className="lg:col-span-2"><Knopf art="primaer" onClick={speichern}>Einstellungen speichern</Knopf></div>
     </div>
   );
 }

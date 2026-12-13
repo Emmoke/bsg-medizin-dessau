@@ -105,7 +105,10 @@ export interface Finanzeinstellungen {
   zweck: string;
   steuerhinweis?: string;
   zahlungsziel: number;
+  /** Anzeigename auf Rechnungen und Bescheinigungen */
   kassenwart?: string;
+  /** Benutzerkonto, das die Kassenrechte automatisch erhält */
+  kassenwartId?: string;
   anfangsbestandKasse: number; anfangsbestandBank: number;
 }
 
@@ -258,6 +261,10 @@ export interface Benutzer {
   /** Selbst registriert: Zeitpunkt der Einwilligung in die Datenschutzerklärung */
   registriertAm?: string;
   einwilligung?: string;
+  /** Rolle wurde nur gesetzt, weil das Konto als Kassenwart verknüpft ist */
+  kassenwartAutomatisch?: boolean;
+  /** Rolle vor der automatischen Kassenwart-Zuweisung */
+  rolleVorKassenwart?: Rolle | '';
 }
 
 export interface Mitglied {
