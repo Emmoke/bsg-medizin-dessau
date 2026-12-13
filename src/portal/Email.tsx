@@ -12,6 +12,7 @@ import { CLOUD } from '../daten/modus';
 import type { EmailVorlage, Postausgang } from '../daten/typen';
 import { Auswahl, Eingabe, Feld, Karte, Knopf, Kopf, Leer, Marke, Reiter, Schalter, Textbereich, hinweis } from '../ui/bausteine';
 import type { SeitenProps } from './Portal';
+import { Link } from '../router';
 
 export interface Empfaengerin { name?: string; email: string; werte?: Record<string, string> }
 
@@ -234,11 +235,7 @@ function Einstellungen({ d }: SeitenProps) {
         </div>
       </Karte>
       <Karte titel="Automatischer Versand – einmalig einrichten">
-        <ol className="list-decimal space-y-2 pl-5 text-sm text-slate-700">
-          <li>Im Google-Konto <b>{d.verein.email}</b> die Bestätigung in zwei Schritten einschalten und unter „App-Passwörter“ ein Passwort für „Vereinsportal“ erzeugen.</li>
-          <li>Im GitHub-Repo unter Settings → Secrets → Actions anlegen: <code>VEREIN_SMTP_ADRESSE</code> (= {d.verein.email}), <code>VEREIN_SMTP_PASSWORT</code> (App-Passwort) und <code>FIREBASE_DIENSTKONTO</code> (Schlüssel eines Firebase-Dienstkontos).</li>
-          <li>Hier „Automatisch über das Vereinspostfach“ wählen. Der Job prüft alle 10 Minuten den Postausgang und verschickt die Mails – mit Anhängen (PDF).</li>
-        </ol>
+        <p className="text-sm text-slate-700">Die Verbindung zum Vereinspostfach (Adresse, Passwort, Server) richtest du unter <Link to="/admin/postfach" className="font-semibold text-primaer underline">Postfach → Verbindung</Link> ein. Dort lässt sich auch der automatische Versand einschalten.</p>
         <p className="mt-3 text-xs text-slate-500">Bis dahin funktioniert der Versand über das eigene E-Mail-Programm ohne jede Einrichtung.</p>
       </Karte>
     </div>

@@ -72,6 +72,10 @@ export function lagebild(d: Datenbestand, b: Benutzer, heute: string, darf: (r: 
 
   // ---- E-Mail ----
   if (darf('email.senden')) {
+    const mir = d.posteingang.filter((m) => !m.erledigt && m.zustaendigId === b.id);
+    add('wichtig', 'email', '/admin/postfach', mir.length, `${mir.length} E-Mail(s) im Postfach dir zugewiesen`);
+    const post = d.posteingang.filter((m) => !m.gelesen);
+    add('hinweis', 'email', '/admin/postfach', post.length, `${post.length} ungelesene E-Mail(s) im Postfach`);
     const fehler = d.postausgang.filter((x) => x.status === 'fehler');
     add('wichtig', 'email', '/admin/email', fehler.length, `${fehler.length} E-Mail(s) konnten nicht gesendet werden`);
     const gb = geburtstage(d.mitglieder, new Date(`${heute}T12:00`), 0);

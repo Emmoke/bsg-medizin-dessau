@@ -233,7 +233,22 @@ export function cloudStarten() {
 }
 
 
-/** Stand des Posteingangs (letzter Abruf, Fehler) – schreibt der GitHub-Job werkzeuge/posteingang.mjs */
-export async function postfachStatus(): Promise<{ letzterAbruf?: string; fehler?: string } | null> {
-  try { const d = await getDoc(doc(db, 'meta', 'postfach')); return d.exists() ? (d.data() as { letzterAbruf?: string; fehler?: string }) : null; } catch { return null; }
+/** Stand des Postfachs (letzter Abruf/Versand, Fehler) – schreiben die GitHub-Jobs werkzeuge/posteingang.mjs und postausgang.mjs */
+export interface PostfachStatus { letzterAbruf?: string; fehler?: string; versand?: { zuletzt?: string; fehler?: string; quelle?: string } }
+export async function postfachStatus(): Promise<PostfachStatus | null> {
+  try { const d = await getDoc(doc(db, 'meta', 'postfach')); return d.exists() ? (d.data() as PostfachStatus) : null; } catch { return null; }
 }
+
+/** Passwort des Vereinspostfachs setzen (null = löschen). Es ist danach im Browser nicht mehr lesbar. */
+export async function postfachPasswortSetzen(passwort: string | null): Promise<void> {
+  const ref = doc(db, 'geheim', 'postfach');
+  if (passwort === null) await deleteDoc(ref);
+  else await setDoc(ref, { passwort, geaendert: new Date().toISOString() });
+}
+
+/** Anhang einer eingegangenen Mail laden (data:-URL) bzw. löschen */
+export async function postanhangLaden(id: string): Promise<string | null> {
+  const d = await getDoc(doc(db, 'postanhaenge', id));
+  return d.exists() ? (d.data().d as string) : null;
+}
+export function postanhangLoeschen(id: string) { deleteDoc(doc(db, 'postanhaenge', id)).catch(() => { /* egal */ }); }

@@ -183,6 +183,14 @@ service cloud.firestore {
     // Posteingang (Vereinspostfach, holt der GitHub-Job per IMAP): lesen, als gelesen/erledigt markieren und löschen mit „E-Mail senden“
     match /posteingang/{id} { allow read, write: if darf('email.senden'); }
     match /meta/postfach { allow get: if darf('email.senden'); }
+    // Anhänge eingegangener Mails (schreibt nur der GitHub-Job)
+    match /postanhaenge/{id} { allow get, delete: if darf('email.senden'); }
+    // Passwort des Vereinspostfachs: nur setzen/löschen, im Browser nie lesbar (liest nur der GitHub-Job mit Dienstkonto)
+    match /geheim/postfach {
+      allow create, update: if darf('verein.verwalten') && request.resource.data.keys().hasOnly(['passwort', 'geaendert'])
+        && request.resource.data.passwort is string && request.resource.data.passwort.size() < 300;
+      allow delete: if darf('verein.verwalten');
+    }
 
     // ---- Organisation: Aufgaben (Verwaltung oder die zuständige Person) und Verträge ----
     match /aufgaben/{id} {

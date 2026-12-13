@@ -340,10 +340,11 @@ Bestellverwaltung (Verwaltung → Fanshop), Rechnung aus Bestellung und Verbuchu
   angezeigten DNS-Einträge beim Anbieter eintragen (SSL-Zertifikat automatisch). Variable `DOMAIN=https://www.bsg-medizin-dessau.de`
   setzen. Im Portal unter Webseite → „Domain & Vereinspostfächer“ prüfen und übernehmen (Kontakt, Vorstand, Shop,
   Impressum, Datenschutz werden umgestellt).
-- **E-Mail-Versand:** Secrets `VEREIN_SMTP_ADRESSE` (z. B. info@bsg-medizin-dessau.de), `VEREIN_SMTP_PASSWORT`,
-  `VEREIN_SMTP_SERVER` (z. B. smtp.ionos.de). Dasselbe Postfach wird per IMAP für das Portal-Postfach gelesen
-  (`werkzeuge/posteingang.mjs`, Server aus smtp.… → imap.… abgeleitet, sonst Secret `VEREIN_IMAP_SERVER`). Es muss ein
-  echtes Postfach sein, keine reine Weiterleitung.
+- **E-Mail (Postfach und Versand):** im Portal unter Verwaltung → Postfach → Verbindung Anbieter, Adresse und Passwort des
+  Vereinspostfachs eintragen (z. B. IONOS: smtp.ionos.de / imap.ionos.de). Das Passwort liegt in `geheim/postfach` und ist im
+  Browser nicht lesbar; der GitHub-Job `postausgang.yml` (alle 10 Minuten, benötigt nur `FIREBASE_DIENSTKONTO`) holt neue Mails
+  per IMAP (`werkzeuge/posteingang.mjs`) und verschickt den Postausgang per SMTP (`werkzeuge/postausgang.mjs`). Alternativ gehen
+  weiterhin die Secrets `VEREIN_SMTP_ADRESSE`, `VEREIN_SMTP_PASSWORT`, `VEREIN_SMTP_SERVER`, `VEREIN_IMAP_SERVER`.
 
 ## Rechtliches
 
