@@ -2,7 +2,7 @@
 // Aktionen, die die KI vorschlägt und die der Vorstand per Klick ausführt. Reine Funktionen ohne Firebase (testbar).
 // Datenschutz: Namen, E-Mail-Adressen, Telefonnummern, Anschriften und Bankdaten gehen NIE an die KI.
 import type { Benutzer, Datenbestand } from './typen';
-import type { Recht } from './rechte';
+import { rollenName, type Recht } from './rechte';
 import { lagebild } from './lage';
 import { kontostand, summe } from './finanzen';
 import { jahresbetragVertrag, vertragsStatus } from './vertraege';
@@ -113,7 +113,7 @@ export function anonymisieren(text: string, namen: string[]): string {
 export function kontext(d: Datenbestand, b: Benutzer, heute: string, darf: (r: Recht) => boolean): string {
   const namen = personenNamen(d);
   const s = (t: string | undefined, max = 160) => { const x = anonymisieren(t ?? '', namen); return x.length > max ? `${x.slice(0, max)} …` : x; };
-  const z: string[] = [`Heute: ${heute}`, `Verein: ${d.verein.name} · Rolle des Fragenden: ${b.rolle}`];
+  const z: string[] = [`Heute: ${heute}`, `Verein: ${d.verein.name} · Rolle des Fragenden: ${rollenName(b.rolle)}`];
   z.push(`Mitglieder: ${d.mitglieder.filter((m) => m.status === 'aktiv').length} aktiv, ${d.mitglieder.filter((m) => m.status === 'passiv').length} passiv · Abteilungen: ${[...new Set(d.mannschaften.map((m) => m.sportart))].join(', ')}`);
   z.push('\n## Lagebild (automatisch ermittelt)');
   lagebild(d, b, heute, darf).forEach((p) => z.push(`- ${p.stufe === 'wichtig' ? 'WICHTIG: ' : ''}${s(p.text)} → ${p.link}`));

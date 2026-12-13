@@ -9,6 +9,13 @@ service cloud.firestore {
     function ich() { return get(profilPfad()).data; }
     function aktiv() { return angemeldet() && exists(profilPfad()) && ich().aktiv == true; }
     function rolle() { return ich().rolle; }
+    // Grundrolle (Art), nach der sich eine Rolle verhält. Eigene Rollen (meta/verein.rollen) bauen auf
+    // vorstand/trainer/redakteur/mitglied auf – nie auf admin; Unbekanntes gilt als mitglied.
+    function art() {
+      return rolle() in ['admin', 'vorstand', 'buchhaltung', 'trainer', 'redakteur', 'mitglied'] ? rolle()
+        : (!eingerichtet() ? 'mitglied' : artOhneAdmin(verein().get('rollen', {}).get(rolle(), {}).get('art', 'mitglied')));
+    }
+    function artOhneAdmin(a) { return a in ['vorstand', 'trainer', 'redakteur', 'mitglied'] ? a : 'mitglied'; }
     function eingerichtet() { return exists(/databases/$(db)/documents/meta/verein); }
     function verein() { return get(/databases/$(db)/documents/meta/verein).data; }
     // Zwei-Faktor-Pflicht für Administratoren (meta/verein.zweiFaktorPflicht): Sitzung muss mit zweitem Faktor angemeldet sein
@@ -34,7 +41,7 @@ service cloud.firestore {
     }
     // Testbetrieb: Inhalte für Gäste erst nach Veröffentlichung (meta/verein.veroeffentlicht), Angemeldete sehen immer alles
     function sichtbar() { return aktiv() || (eingerichtet() && verein().get('veroeffentlicht', false) == true); }
-    function trainerVon(mannschaftId) { return aktiv() && rolle() == 'trainer' && mannschaftId in ich().mannschaftIds; }
+    function trainerVon(mannschaftId) { return aktiv() && art() == 'trainer' && mannschaftId in ich().mannschaftIds; }
     function nurFelder(felder) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(felder); }
     // Kassen- oder Vereinsverwaltung setzt nur die Rolle Buchhaltung bzw. setzt eine automatische Zuweisung zurück. Nie Admin oder Vorstand.
     function kassenwartRolleSetzen() {
@@ -60,7 +67,8 @@ service cloud.firestore {
       allow read: if true;
       allow create: if aktiv() && rolle() == 'admin' && !eingerichtet();
       allow update: if (darf('verein.verwalten') || darf('rechte.verwalten'))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['rechte']) || darf('rechte.verwalten'))
+        // Rechte und eigene Rollen ändert nur, wer „Rechte der Rollen ändern“ darf
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['rechte', 'rollen']) || darf('rechte.verwalten'))
         // die Zwei-Faktor-Pflicht schalten nur Administratoren
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['zweiFaktorPflicht']) || (rolle() == 'admin' && zweiterFaktorOk()));
     }
@@ -105,7 +113,7 @@ service cloud.firestore {
     }
     match /tabellen/{id} { allow read: if sichtbar(); allow write: if darf('spiele.verwalten') || trainerVon(team()); }
     match /sponsoren/{id} { allow read: if sichtbar(); allow write: if darf('sponsoren.verwalten'); }
-    match /gegner/{id} { allow read: if sichtbar(); allow write: if darf('spiele.verwalten') || (aktiv() && rolle() == 'trainer'); }
+    match /gegner/{id} { allow read: if sichtbar(); allow write: if darf('spiele.verwalten') || (aktiv() && art() == 'trainer'); }
     match /aufrufe/{tag} {
       allow read: if true;
       // anonymer Seitenzähler: nur +1
@@ -128,8 +136,8 @@ service cloud.firestore {
     match /dokumente/{id} {
       allow read: if (resource.data.sichtbar == 'oeffentlich' && sichtbar())
         || (aktiv() && (resource.data.sichtbar == 'mitglieder'
-          || (resource.data.sichtbar == 'trainer' && rolle() in ['trainer', 'vorstand', 'admin'])
-          || rolle() in ['vorstand', 'admin']));
+          || (resource.data.sichtbar == 'trainer' && art() in ['trainer', 'vorstand', 'admin'])
+          || art() in ['vorstand', 'admin']));
       allow write: if darf('dokumente.verwalten');
     }
     match /gaestebuch/{id} {

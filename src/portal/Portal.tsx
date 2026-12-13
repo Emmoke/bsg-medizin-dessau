@@ -10,7 +10,7 @@ import { Link, navigiere, usePfad } from '../router';
 import { speicherFehler, useDaten } from '../daten/speicher';
 import { CLOUD } from '../daten/modus';
 import { abmelden, useAnmeldungLaedt, useBenutzer, useKontoOhneProfil } from '../daten/anmeldung';
-import { hatRecht, rollenName, type Recht } from '../daten/rechte';
+import { artVon, hatRecht, rollenName, type Recht } from '../daten/rechte';
 import type { Benutzer, Datenbestand } from '../daten/typen';
 import { Wappen } from '../oeffentlich/Teile';
 import { Leer } from '../ui/bausteine';
@@ -91,9 +91,10 @@ const BEREICHE: { titel: string; eintraege: Eintrag[] }[] = [
 
 export function sichtbareMitteilung(an: string, b: Benutzer): boolean {
   if (an === 'alle') return true;
-  if (an === 'trainer') return b.rolle === 'trainer' || b.rolle === 'admin' || b.rolle === 'vorstand';
-  if (an === 'vorstand') return b.rolle === 'admin' || b.rolle === 'vorstand';
-  return b.mannschaftIds.includes(an) || b.rolle === 'admin' || b.rolle === 'vorstand';
+  const art = artVon(b.rolle);
+  if (an === 'trainer') return art === 'trainer' || art === 'admin' || art === 'vorstand';
+  if (an === 'vorstand') return art === 'admin' || art === 'vorstand';
+  return b.mannschaftIds.includes(an) || art === 'admin' || art === 'vorstand';
 }
 
 export function Portal({ pfad }: { pfad: string }) {

@@ -1,6 +1,7 @@
 // Vereinsorganisation: Aufgaben für den Vorstand (wer macht was bis wann) und Verträge mit Laufzeit, Kündigungsfrist
 // und Kosten. Der Assistent und das Lagebild in der Übersicht erinnern an fällige Aufgaben und Fristen.
 import { useState } from 'react';
+import { artVon } from '../daten/rechte';
 import { Plus, Pencil, Trash2, Check, RotateCcw, ExternalLink, AlertTriangle, CalendarClock } from 'lucide-react';
 import { Link } from '../router';
 import { aktualisieren, entfernen, jetztIso, neueId, speichereEintrag } from '../daten/speicher';
@@ -19,7 +20,7 @@ export function AufgabenSeite({ d, b }: SeitenProps) {
   const heute = tagIso(new Date());
   const [filter, setFilter] = useState<'meine' | 'offen' | 'erledigt'>('meine');
   const [offen, setOffen] = useState<Aufgabe | null>(null);
-  const team = d.benutzer.filter((x) => x.aktiv && ['admin', 'vorstand', 'trainer', 'redakteur'].includes(x.rolle));
+  const team = d.benutzer.filter((x) => x.aktiv && artVon(x.rolle) !== 'mitglied');
   const name = (id?: string) => { const x = d.benutzer.find((y) => y.id === id); return x ? `${x.vorname} ${x.nachname}` : 'alle im Vorstand'; };
   const liste = d.aufgaben
     .filter((a) => filter === 'erledigt' ? a.erledigt : !a.erledigt && (filter === 'offen' || a.zustaendigId === b.id || !a.zustaendigId))

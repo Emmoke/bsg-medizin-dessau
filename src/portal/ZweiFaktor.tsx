@@ -2,6 +2,7 @@
 // Notfallcodes werden einmal angezeigt und nur als Hash gespeichert. Die Pflicht gilt nur, wenn ein Admin sie
 // eingerichtet hat und der Schalter an ist (Standard aus).
 import { useEffect, useState } from 'react';
+import { artVon } from '../daten/rechte';
 import QRCode from 'qrcode';
 import type { TotpSecret } from 'firebase/auth';
 import { ShieldCheck, Smartphone, KeyRound, LogOut } from 'lucide-react';
@@ -13,7 +14,7 @@ import { navigiere } from '../router';
 import type { Benutzer, Verein } from '../daten/typen';
 import { Eingabe, Feld, Karte, Knopf, Marke, bestaetigen, hinweis } from '../ui/bausteine';
 
-export const braucht2FA = (b: Benutzer) => b.rolle === 'admin' || b.rolle === 'vorstand';
+export const braucht2FA = (b: Benutzer) => ['admin', 'vorstand'].includes(artVon(b.rolle));
 
 type Schritt = { qr: string; schluessel: string; secret?: TotpSecret; geheimnis?: string };
 

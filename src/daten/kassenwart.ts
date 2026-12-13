@@ -25,7 +25,8 @@ function zurueck(b: Benutzer): Benutzer {
 }
 
 function erheben(b: Benutzer): Benutzer {
-  if (b.rolle === 'admin' || b.rolle === 'vorstand') return b;
+  // Admin, Vorstand und eigene Rollen (r-…) behalten ihre Rolle – das verknüpfte Konto bekommt die Kassenrechte trotzdem
+  if (b.rolle !== 'buchhaltung' && !AUTOMATISCH.includes(b.rolle)) return b;
   if (b.rolle === 'buchhaltung' && !b.kassenwartAutomatisch) return b;
   if (b.rolle === 'buchhaltung' && b.kassenwartAutomatisch) return b;
   return { ...b, rolle: 'buchhaltung', kassenwartAutomatisch: true, rolleVorKassenwart: b.rolle };

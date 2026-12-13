@@ -1,11 +1,11 @@
 // System & Auswertung: Dashboard mit Statistiken, Benutzer & Rollen, Rechte-Matrix, Anträge/Anfragen, Datensicherung, Protokoll.
 import { useState } from 'react';
-import { Users, Inbox, Newspaper, Eye, Plus, Pencil, Check, X, Mail, Upload, RotateCcw, DatabaseBackup, KeyRound, Trophy, ClipboardList, Lock } from 'lucide-react';
+import { Users, Inbox, Newspaper, Eye, Plus, Pencil, Check, X, Mail, Upload, RotateCcw, DatabaseBackup, KeyRound, Trophy, ClipboardList, Lock, Search, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
 import { hatRecht } from '../daten/rechte';
 import { Link } from '../router';
 import { aktualisieren, aufBeispielZuruecksetzen, entfernen, ersetzeAlles, hinzufuegen, jetztIso, lesen, neueId, sicherungAnlegen, sicherungen, speichereEintrag, speicherGroesse, vereinAendern } from '../daten/speicher';
 import { entschluesseln, istVerschluesselt, sicherungsPasswortOk, verschluesseln } from '../daten/verschluesselung';
-import { ALLE_RECHTE, FESTE_RECHTE, RECHTE, ROLLEN, STANDARD_RECHTE, rollenName, type Recht, type Rolle } from '../daten/rechte';
+import { ALLE_RECHTE, FESTE_RECHTE, RECHTE, STANDARD_RECHTE, alleRollen, artVon, neueRollenId, rollenName, vorschlaegeFuer, type EigeneRolle, type Grundrolle, type Recht, type Rolle, type RollenArt } from '../daten/rechte';
 import { passwortHash } from '../daten/sha256';
 import { CLOUD } from '../daten/modus';
 import { fehlerText, kontoAnlegen } from '../daten/firebase';
@@ -136,14 +136,14 @@ export function BenutzerVerwaltung({ d, b }: SeitenProps) {
     <>
       <Kopf titel="Benutzer & Rollen" beschreibung="Zugänge für Vorstand, Trainer, Redakteure und Mitglieder. Passwörter werden nur verschlüsselt gespeichert."
         aktionen={<><Schalter an={!!d.verein.registrierungAktiv} onChange={(an) => vereinAendern({ registrierungAktiv: an }, `Selbstregistrierung ${an ? 'eingeschaltet' : 'ausgeschaltet'}`)} label="Selbstregistrierung erlauben" /><Knopf art="primaer" onClick={() => setOffen({ id: neueId('u'), vorname: '', nachname: '', email: '', rolle: 'mitglied', mannschaftIds: [], passwortHash: '', aktiv: true, neuesPasswort: zufallsPasswort() })}><Plus className="h-4 w-4" />Benutzer</Knopf></>} />
-      <Reiter aktiv={rolle} onChange={setRolle} werte={[{ id: 'alle', text: 'Alle', zahl: d.benutzer.length }, ...ROLLEN.map((r) => ({ id: r.id, text: r.name, zahl: d.benutzer.filter((x) => x.rolle === r.id).length }))]} />
+      <Reiter aktiv={rolle} onChange={setRolle} werte={[{ id: 'alle', text: 'Alle', zahl: d.benutzer.length }, ...alleRollen(d.verein.rollen).filter((r) => !r.eigen || d.benutzer.some((x) => x.rolle === r.id)).map((r) => ({ id: r.id, text: r.name, zahl: d.benutzer.filter((x) => x.rolle === r.id).length }))]} />
       <Karte innen={false}>
         <ul className="divide-y divide-slate-100">{liste.map((x) => (
           <li key={x.id} className={`flex flex-wrap items-center gap-4 px-5 py-3 ${x.aktiv ? '' : 'opacity-50'}`}>
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primaer/10 font-bold text-primaer">{x.vorname[0]}{x.nachname[0]}</span>
             <div className="min-w-0 flex-1"><p className="font-semibold">{x.vorname} {x.nachname}{x.id === b.id && <span className="ml-2 text-xs text-slate-400">(du)</span>}</p><p className="text-xs text-slate-500">{x.email} · zuletzt {x.letzteAnmeldung ? `${datumKurz(x.letzteAnmeldung)} ${uhrzeit(x.letzteAnmeldung)}` : 'nie'}</p></div>
             <span className="flex flex-wrap gap-1">{x.mannschaftIds.map((m) => <Marke key={m}>{d.mannschaften.find((y) => y.id === m)?.kurz ?? m}</Marke>)}</span>
-            <Marke ton={x.rolle === 'admin' ? 'rot' : x.rolle === 'vorstand' ? 'lila' : x.rolle === 'trainer' ? 'blau' : x.rolle === 'redakteur' ? 'gelb' : 'grau'}>{rollenName(x.rolle)}</Marke>
+            <Marke ton={ROLLEN_TON[artVon(x.rolle, d.verein.rollen)]}>{rollenName(x.rolle, d.verein.rollen)}</Marke>
             {!x.aktiv && (x.registriertAm && !x.letzteAnmeldung
               ? <><Marke ton="gelb">Registrierung {datumKurz(x.registriertAm).slice(4)}</Marke><Knopf klein art="primaer" onClick={() => { aktualisieren('benutzer', x.id, { aktiv: true }, `Registrierung freigeschaltet: ${x.vorname} ${x.nachname}`); hinweis('Freigeschaltet – die Person kann sich jetzt anmelden'); }}><Check className="h-4 w-4" />Freischalten</Knopf></>
               : <Marke>gesperrt</Marke>)}
@@ -159,11 +159,11 @@ export function BenutzerVerwaltung({ d, b }: SeitenProps) {
             <Feld label="Vorname"><Eingabe value={offen.vorname} onChange={(e) => setOffen({ ...offen, vorname: e.target.value })} /></Feld>
             <Feld label="Nachname"><Eingabe value={offen.nachname} onChange={(e) => setOffen({ ...offen, nachname: e.target.value })} /></Feld>
             <Feld label="E-Mail (Login)" className="sm:col-span-2"><Eingabe type="email" value={offen.email} onChange={(e) => setOffen({ ...offen, email: e.target.value })} /></Feld>
-            <Feld label="Rolle"><Auswahl value={offen.rolle} onChange={(e) => setOffen({ ...offen, rolle: e.target.value as Rolle })} optionen={ROLLEN.map((r) => ({ wert: r.id, text: r.name }))} /></Feld>
+            <Feld label="Rolle"><RollenAuswahl wert={offen.rolle} eigene={d.verein.rollen} onChange={(r) => setOffen({ ...offen, rolle: r })} /></Feld>
             <Feld label="Verknüpfter Spieler (für Zusagen)"><Auswahl value={offen.spielerId ?? ''} onChange={(e) => setOffen({ ...offen, spielerId: e.target.value || undefined })} optionen={[{ wert: '', text: '– keiner –' }, ...d.spieler.filter((p) => !offen.mannschaftIds.length || offen.mannschaftIds.includes(p.mannschaftId)).map((p) => ({ wert: p.id, text: `${p.vorname} ${p.nachname} (${d.mannschaften.find((m) => m.id === p.mannschaftId)?.kurz})` }))]} /></Feld>
-            <p className="-mt-2 text-xs text-slate-500 sm:col-span-2">{ROLLEN.find((r) => r.id === offen.rolle)?.beschreibung}</p>
+            <p className="-mt-2 text-xs text-slate-500 sm:col-span-2">{alleRollen(d.verein.rollen).find((r) => r.id === offen.rolle)?.beschreibung}{hatRecht(b, 'rechte.verwalten', d) && <> · <Link to="/admin/rechte" className="text-primaer underline">Rollen verwalten</Link></>}</p>
             <div className="sm:col-span-2">
-              <span className="mb-1 block text-sm font-medium text-slate-700">Mannschaften {offen.rolle === 'trainer' ? '(Trainer darf diese bearbeiten)' : '(Zugehörigkeit)'}</span>
+              <span className="mb-1 block text-sm font-medium text-slate-700">Mannschaften {artVon(offen.rolle, d.verein.rollen) === 'trainer' ? '(darf diese als Trainer bearbeiten)' : '(Zugehörigkeit)'}</span>
               <div className="flex flex-wrap gap-2">{d.mannschaften.map((m) => (
                 <label key={m.id} className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-sm ring-1 ${offen.mannschaftIds.includes(m.id) ? 'bg-primaer/10 text-primaer ring-primaer/40' : 'ring-slate-200'}`}>
                   <input type="checkbox" checked={offen.mannschaftIds.includes(m.id)} onChange={(e) => setOffen({ ...offen, mannschaftIds: e.target.checked ? [...offen.mannschaftIds, m.id] : offen.mannschaftIds.filter((x) => x !== m.id) })} />{m.name}
@@ -192,24 +192,149 @@ export function BenutzerVerwaltung({ d, b }: SeitenProps) {
 }
 
 // ---------------- Rechte ----------------
+const ROLLEN_TON: Record<Grundrolle, 'rot' | 'lila' | 'gruen' | 'blau' | 'gelb' | 'grau'> = { admin: 'rot', vorstand: 'lila', buchhaltung: 'gruen', trainer: 'blau', redakteur: 'gelb', mitglied: 'grau' };
+const ARTEN: { id: RollenArt; text: string; hilfe: string }[] = [
+  { id: 'vorstand', text: 'wie Vorstand', hilfe: 'sieht Vorstands- und Trainer-Dokumente, Zwei-Faktor empfohlen' },
+  { id: 'trainer', text: 'wie Trainer', hilfe: 'bearbeitet die zugeordneten Mannschaften, sieht Trainer-Dokumente' },
+  { id: 'redakteur', text: 'wie Redakteur', hilfe: 'Inhalte der Webseite' },
+  { id: 'mitglied', text: 'wie Mitglied', hilfe: 'nur die angekreuzten Rechte' },
+];
+
+/** Rollenfeld: Grundrollen und eigene Rollen getrennt */
+function RollenAuswahl({ wert, eigene, onChange }: { wert: Rolle; eigene?: Record<string, EigeneRolle>; onChange: (r: Rolle) => void }) {
+  const alle = alleRollen(eigene);
+  const unbekannt = !alle.some((r) => r.id === wert);
+  return (
+    <select value={wert} onChange={(e) => onChange(e.target.value)} aria-label="Rolle"
+      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 pr-8 text-sm focus:border-primaer focus:outline-none focus:ring-2 focus:ring-primaer/30">
+      <optgroup label="Grundrollen">{alle.filter((r) => !r.eigen).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</optgroup>
+      {alle.some((r) => r.eigen) && <optgroup label="Eigene Rollen">{alle.filter((r) => r.eigen).map((r) => <option key={r.id} value={r.id}>{r.name}{r.bereich ? ` (${r.bereich})` : ''}</option>)}</optgroup>}
+      {unbekannt && <option value={wert}>{wert} (gelöscht – bitte neu wählen)</option>}
+    </select>
+  );
+}
+
 export function RechteVerwaltung({ d }: SeitenProps) {
   const [r, setR] = useState(d.verein.rechte);
-  const geaendert = JSON.stringify(r) !== JSON.stringify(d.verein.rechte);
-  const umschalten = (rolle: Rolle, recht: Recht) => setR({ ...r, [rolle]: r[rolle].includes(recht) ? r[rolle].filter((x) => x !== recht) : [...r[rolle], recht] });
+  const [rollen, setRollen] = useState<Record<string, EigeneRolle>>(d.verein.rollen ?? {});
+  const [suche, setSuche] = useState('');
+  const [offenId, setOffenId] = useState<string | null>(null);
+  const geaendert = JSON.stringify(r) !== JSON.stringify(d.verein.rechte) || JSON.stringify(rollen) !== JSON.stringify(d.verein.rollen ?? {});
+  const spalten = alleRollen(rollen);
+  const eigene = spalten.filter((x) => x.eigen);
+  const umschalten = (rolle: Rolle, recht: Recht) => setR({ ...r, [rolle]: (r[rolle] ?? []).includes(recht) ? r[rolle].filter((x) => x !== recht) : [...(r[rolle] ?? []), recht] });
+  const benutzt = (id: string) => d.benutzer.filter((x) => x.rolle === id).length;
+  const vorschlaege = vorschlaegeFuer(suche, spalten.map((x) => x.name));
+  const genau = vorschlaege.find((v) => v.name.toLowerCase() === suche.trim().toLowerCase());
+
+  const anlegen = (v: { name: string; art: RollenArt; beschreibung?: string; bereich?: string; rechte?: Recht[] }) => {
+    const name = v.name.trim().slice(0, 60);
+    if (name.length < 2) return hinweis('Bitte einen Namen für die Rolle eingeben', 'fehler');
+    if (spalten.some((x) => x.name.toLowerCase() === name.toLowerCase())) return hinweis(`„${name}“ gibt es schon`, 'fehler');
+    const id = neueRollenId(name, Object.keys(rollen));
+    const pos = Math.max(0, ...Object.values(rollen).map((x) => x.pos ?? 0)) + 1;
+    const def: EigeneRolle = { name, art: v.art, pos };
+    if (v.beschreibung) def.beschreibung = v.beschreibung.slice(0, 160);
+    if (v.bereich) def.bereich = v.bereich;
+    setRollen({ ...rollen, [id]: def });
+    // Rechte aus dem Vorschlag, sonst nur der Mitgliederbereich
+    setR({ ...r, [id]: [...new Set(v.rechte ?? ['intern.zugang'])] as Recht[] });
+    setSuche(''); setOffenId(id);
+    hinweis(`Rolle „${name}“ angelegt – Rechte prüfen und speichern`);
+  };
+  const aendern = (id: string, teil: Partial<EigeneRolle>) => setRollen({ ...rollen, [id]: { ...rollen[id], ...teil } });
+  const loeschen = (id: string) => {
+    const n = benutzt(id);
+    if (n) return hinweis(`Erst den ${n} Benutzer(n) mit dieser Rolle eine andere Rolle geben`, 'fehler');
+    if (!bestaetigen(`Rolle „${rollen[id].name}“ löschen?`)) return;
+    const restRollen = { ...rollen }; delete restRollen[id];
+    const restRechte = { ...r }; delete restRechte[id];
+    setRollen(restRollen); setR(restRechte); setOffenId(null);
+  };
+  const schieben = (id: string, um: number) => {
+    const ids = eigene.map((x) => x.id); const i = ids.indexOf(id), j = i + um;
+    if (j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    setRollen(Object.fromEntries(ids.map((k, n) => [k, { ...rollen[k], pos: n + 1 }])));
+  };
+  const speichern = () => {
+    if (Object.values(rollen).some((x) => x.name.trim().length < 2)) return hinweis('Jede Rolle braucht einen Namen', 'fehler');
+    vereinAendern({ rechte: r, rollen: Object.fromEntries(Object.entries(rollen).map(([id, x]) => [id, { ...x, name: x.name.trim() }])) }, 'Rollen und Rechte geändert');
+    hinweis('Rollen und Rechte gespeichert');
+  };
+
   return (
     <>
-      <Kopf titel="Rechteverwaltung" beschreibung="Was darf welche Rolle? Trainer bearbeiten zusätzlich immer nur ihre eigenen Mannschaften."
-        aktionen={<><Knopf onClick={() => setR(STANDARD_RECHTE)}><RotateCcw className="h-4 w-4" />Standard</Knopf><Knopf art="primaer" disabled={!geaendert} onClick={() => { vereinAendern({ rechte: r }, 'Rechte geändert'); hinweis('Rechte gespeichert'); }}>Speichern</Knopf></>} />
+      <Kopf titel="Rechteverwaltung" beschreibung="Eigene Rollen anlegen (z. B. Kassenwart, Jugendwart) und festlegen, was jede Rolle darf. Trainer bearbeiten zusätzlich nur ihre eigenen Mannschaften."
+        aktionen={<><Knopf onClick={() => { if (bestaetigen('Rechte der Grundrollen auf Standard zurücksetzen? Eigene Rollen bleiben erhalten.')) setR({ ...r, ...STANDARD_RECHTE }); }}><RotateCcw className="h-4 w-4" />Standard</Knopf><Knopf art="primaer" disabled={!geaendert} onClick={speichern}>Speichern</Knopf></>} />
+
+      <Karte>
+        <p className="mb-2 font-semibold">Neue Rolle anlegen</p>
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Eingabe value={suche} onChange={(e) => setSuche(e.target.value)} placeholder="Suchen oder eigenen Namen eintippen, z. B. Kassenwart, Jugend, Presse …" className="pl-9" aria-label="Rolle suchen"
+            onKeyDown={(e) => { if (e.key === 'Enter' && suche.trim()) { e.preventDefault(); anlegen(genau ?? { name: suche, art: 'mitglied' }); } }} />
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2" aria-label="Vorschläge">
+          {suche.trim() && !genau && (
+            <button type="button" onClick={() => anlegen({ name: suche, art: 'mitglied' })} className="inline-flex items-center gap-1.5 rounded-full bg-primaer px-3 py-1.5 text-sm font-medium text-white hover:opacity-90"><Plus className="h-4 w-4" />„{suche.trim()}“ als neue Rolle</button>
+          )}
+          {vorschlaege.slice(0, suche.trim() ? 12 : 40).map((v) => (
+            <button key={v.name} type="button" onClick={() => anlegen(v)} title={`${v.beschreibung} · ${v.rechte.length} Rechte`}
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm ring-1 ring-slate-200 hover:bg-primaer/5 hover:ring-primaer/40">
+              <Plus className="h-3.5 w-3.5 text-primaer" />{v.name}<span className="text-[11px] text-slate-400">{v.bereich}</span>
+            </button>
+          ))}
+          {!vorschlaege.length && !suche.trim() && <p className="text-sm text-slate-500">Alle Vorschläge sind schon angelegt – eigenen Namen eintippen und Enter drücken.</p>}
+        </div>
+        <p className="mt-2 text-xs text-slate-500">Antippen übernimmt Name, Beschreibung und passende Rechte – alles lässt sich danach ändern. Eigene Rollen werden nie automatisch Administrator.</p>
+      </Karte>
+
+      {eigene.length > 0 && (
+        <Karte innen={false}>
+          <p className="px-5 pt-4 font-semibold">Eigene Rollen ({eigene.length})</p>
+          <ul className="divide-y divide-slate-100">{eigene.map((x, i) => {
+            const n = benutzt(x.id), def = rollen[x.id];
+            return (
+              <li key={x.id} className="px-5 py-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <Marke ton={ROLLEN_TON[x.art]}>{ARTEN.find((a) => a.id === x.art)?.text}</Marke>
+                  <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setOffenId(offenId === x.id ? null : x.id)}>
+                    <span className="font-medium">{x.name}</span>{x.bereich && <span className="ml-2 text-xs text-slate-400">{x.bereich}</span>}
+                    <span className="block truncate text-xs text-slate-500">{def.beschreibung || 'ohne Beschreibung'} · {(r[x.id] ?? []).length} Rechte · {n} Benutzer</span>
+                  </button>
+                  <button type="button" onClick={() => schieben(x.id, -1)} disabled={i === 0} className="rounded p-1.5 text-slate-400 hover:bg-slate-100 disabled:opacity-30" aria-label="Nach oben"><ArrowUp className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => schieben(x.id, 1)} disabled={i === eigene.length - 1} className="rounded p-1.5 text-slate-400 hover:bg-slate-100 disabled:opacity-30" aria-label="Nach unten"><ArrowDown className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => setOffenId(offenId === x.id ? null : x.id)} className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-primaer" aria-label={`${x.name} bearbeiten`}><Pencil className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => loeschen(x.id)} className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label={`${x.name} löschen`} title={n ? 'Wird noch benutzt' : 'Löschen'}><Trash2 className="h-4 w-4" /></button>
+                </div>
+                {offenId === x.id && (
+                  <div className="mt-3 grid gap-3 rounded-xl bg-slate-50 p-3 sm:grid-cols-2">
+                    <Feld label="Name"><Eingabe value={def.name} maxLength={60} onChange={(e) => aendern(x.id, { name: e.target.value })} /></Feld>
+                    <Feld label="Bereich (zum Ordnen)"><Eingabe value={def.bereich ?? ''} maxLength={30} list="rollen-bereiche" onChange={(e) => aendern(x.id, { bereich: e.target.value })} placeholder="z. B. Vorstand, Sport, Organisation" /></Feld>
+                    <Feld label="Beschreibung (erscheint beim Benutzer unter „Rolle“)" className="sm:col-span-2"><Eingabe value={def.beschreibung ?? ''} maxLength={160} onChange={(e) => aendern(x.id, { beschreibung: e.target.value })} /></Feld>
+                    <Feld label="Verhält sich" className="sm:col-span-2">
+                      <Auswahl value={def.art} onChange={(e) => aendern(x.id, { art: e.target.value as RollenArt })} optionen={ARTEN.map((a) => ({ wert: a.id, text: `${a.text} – ${a.hilfe}` }))} />
+                    </Feld>
+                  </div>
+                )}
+              </li>
+            );
+          })}</ul>
+          <datalist id="rollen-bereiche">{['Vorstand', 'Kontrolle', 'Beauftragte', 'Sport', 'Organisation', 'Mitglieder'].map((x) => <option key={x} value={x} />)}</datalist>
+        </Karte>
+      )}
+
       <Karte innen={false}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-xs text-slate-500"><tr><th className="px-4 py-3 text-left">Recht</th>{ROLLEN.map((x) => <th key={x.id} className="px-3 text-center">{x.name}</th>)}</tr></thead>
+            <thead className="bg-slate-50 text-xs text-slate-500"><tr><th className="sticky left-0 z-10 bg-slate-50 px-4 py-3 text-left">Recht</th>{spalten.map((x) => <th key={x.id} className={`min-w-[5.5rem] px-2 text-center ${x.eigen ? 'text-primaer' : ''}`}>{x.name}</th>)}</tr></thead>
             <tbody>{ALLE_RECHTE.map((recht) => (
               <tr key={recht} className="border-t border-slate-100">
-                <td className="px-4 py-2.5"><p className="font-medium">{RECHTE[recht]}</p><p className="text-[11px] text-slate-400">{recht}</p></td>
-                {ROLLEN.map((x) => {
-                  const fest = FESTE_RECHTE[x.id]?.includes(recht);
-                  return <td key={x.id} className="text-center"><input type="checkbox" className="h-4 w-4" checked={fest || r[x.id].includes(recht)} disabled={fest} onChange={() => umschalten(x.id, recht)} aria-label={`${RECHTE[recht]} für ${x.name}`} /></td>;
+                <td className="sticky left-0 z-10 bg-white px-4 py-2.5"><p className="font-medium">{RECHTE[recht]}</p><p className="text-[11px] text-slate-400">{recht}</p></td>
+                {spalten.map((x) => {
+                  const fest = FESTE_RECHTE[x.id as Grundrolle]?.includes(recht);
+                  return <td key={x.id} className="text-center"><input type="checkbox" className="h-4 w-4" checked={fest || (r[x.id] ?? []).includes(recht)} disabled={fest} onChange={() => umschalten(x.id, recht)} aria-label={`${RECHTE[recht]} für ${x.name}`} /></td>;
                 })}
               </tr>
             ))}</tbody>

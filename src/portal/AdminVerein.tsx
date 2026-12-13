@@ -1,5 +1,6 @@
 // Vereinsverwaltung: Stammdaten & Design, Vorstand, Chronik, Sportstätten, Beiträge, Texte; Mannschaften; Spiele & Tabellen; Mitglieder.
 import { useState } from 'react';
+import { artVon } from '../daten/rechte';
 import { Plus, Pencil, Trash2, Download, Upload, ArrowUp, ArrowDown, RefreshCw, Cake, Search } from 'lucide-react';
 import { aktualisieren, hinzufuegen, entfernen, neueId, speichereEintrag, vereinAendern } from '../daten/speicher';
 import { bilanz, datumKurz, geburtstage, sortiereTabelle, slug, alterAm } from '../daten/auswertung';
@@ -139,7 +140,7 @@ export function VereinVerwaltung({ d }: SeitenProps) {
 // ---------------- Mannschaften ----------------
 export function MannschaftenVerwaltung({ d }: SeitenProps) {
   const [offen, setOffen] = useState<Mannschaft | null>(null);
-  const trainer = d.benutzer.filter((x) => ['trainer', 'vorstand', 'admin'].includes(x.rolle));
+  const trainer = d.benutzer.filter((x) => ['trainer', 'vorstand', 'admin'].includes(artVon(x.rolle)));
   const liste = [...d.mannschaften].sort((a, b) => a.reihenfolge - b.reihenfolge);
   const speichern = (m: Mannschaft) => {
     if (!m.name.trim()) return hinweis('Name fehlt', 'fehler');

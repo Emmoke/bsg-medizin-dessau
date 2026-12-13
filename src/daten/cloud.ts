@@ -8,7 +8,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { getDownloadURL, ref, uploadString } from 'firebase/storage';
 import { auth, db, storage } from './firebase';
 import { cloudUebernehmen, lesen, setzeCloudHaken, vereinAendern } from './speicher';
-import { hatRecht, RECHTE_VERSION, rechteErgaenzen, type Recht } from './rechte';
+import { artVon, hatRecht, RECHTE_VERSION, rechteErgaenzen, type Recht } from './rechte';
 import { sha256 } from './sha256';
 import { pfadeAnpassen } from './pfade';
 import type { Benutzer, Datenbestand, Mitglied, Sammlung, Verein } from './typen';
@@ -33,8 +33,8 @@ function filter(s: Sammlung, b: Benutzer | null, v: Verein): Bedingung {
     case 'dokumente': {
       const erlaubt = ['oeffentlich'];
       if (b) erlaubt.push('mitglieder');
-      if (b && ['trainer', 'vorstand', 'admin'].includes(b.rolle)) erlaubt.push('trainer');
-      if (b && ['vorstand', 'admin'].includes(b.rolle)) erlaubt.push('vorstand');
+      if (b && ['trainer', 'vorstand', 'admin'].includes(artVon(b.rolle, v.rollen))) erlaubt.push('trainer');
+      if (b && ['vorstand', 'admin'].includes(artVon(b.rolle, v.rollen))) erlaubt.push('vorstand');
       return ['sichtbar', 'in', erlaubt];
     }
     case 'gaestebuch': return recht('news.verwalten') ? [] : ['status', '==', 'freigegeben'];

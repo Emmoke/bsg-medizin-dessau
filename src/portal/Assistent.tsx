@@ -44,7 +44,7 @@ const MODELLE = ['gemini-3.8-flash', 'gemini-3.8-flash-lite', 'gemini-3.8-flash'
 async function fragen(verlauf: Eintrag[], system: string): Promise<string> {
   const { getAI, getGenerativeModel, GoogleAIBackend } = await import('firebase/ai');
   const ai = getAI(app, { backend: new GoogleAIBackend() });
-  const contents = verlauf.slice(-16).map((n) => ({ role: (n.rolle === 'nutzer' ? 'user' : 'model') as 'user' | 'model', parts: [{ text: n.text }] }));
+  const contents = verlauf.slice(-16).map((n) => ({ role: (n.rolle === 'nutzer' ? 'user' : 'model') as 'user' | 'model', parts: [{ type: 'text' as const, text: n.text }] }));
   let letzter: unknown;
   for (const model of MODELLE) {
     try {
