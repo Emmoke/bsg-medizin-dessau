@@ -201,7 +201,7 @@ export function Portal({ pfad }: { pfad: string }) {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8 lg:py-6">
-        {pfad.startsWith('/admin') ? <Schnellleiste d={d} b={b} quelle={sucheQuelle} /> : <div className="mb-4 flex justify-end"><Suchfeld quelle={sucheQuelle} beschriftung="Portal durchsuchen" /></div>}
+        {hatRecht(b, 'admin.zugang', d) ? <Schnellleiste d={d} b={b} quelle={sucheQuelle} /> : <div className="mb-4 flex justify-end"><Suchfeld quelle={sucheQuelle} beschriftung="Portal durchsuchen" /></div>}
         <HilfeHinweis pfad={pfad} verwaltung={pfad.startsWith('/admin')} />
         {!CLOUD && d.benutzer.some((x) => x.email.endsWith('@verein.de')) && (
           <p className="mb-5 flex items-center gap-2 rounded-xl bg-amber-50 px-4 py-2.5 text-sm text-amber-900 ring-1 ring-amber-200"><AlertTriangle className="h-4 w-4 shrink-0" />Demo-Modus mit Beispieldaten. Vor dem Livegang Demo-Benutzer löschen/ändern und Daten anpassen.</p>
