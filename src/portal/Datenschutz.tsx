@@ -7,6 +7,7 @@ import { excelHerunterladen } from '../daten/excel';
 import { CLOUD } from '../daten/modus';
 import { APPCHECK_SCHLUESSEL } from '../daten/firebase';
 import { mitZweitemFaktorAngemeldet, zweiFaktorAktiv } from '../daten/anmeldung';
+import { pflichtDarfAn } from '../daten/zweiFaktorCodes';
 import { ZweiFaktorKarte } from './ZweiFaktor';
 import { datumKurz } from '../daten/auswertung';
 import { datenschutzMuster } from '../daten/rechtstexte';
@@ -237,8 +238,9 @@ function Sicherheit({ d, b: ich }: SeitenProps) {
   const v = d.verein;
   const pflichtUmschalten = async (an: boolean) => {
     if (an) {
-      if (!CLOUD) return hinweis('Nur im Firebase-Betrieb verfügbar', 'fehler');
-      if (!zweiFaktorAktiv()) return hinweis('Zuerst unter „Mein Profil“ die eigene Zwei-Faktor-Anmeldung einrichten', 'fehler');
+      const adminHatFaktor = ich.rolle === 'admin' && (CLOUD ? zweiFaktorAktiv() : !!ich.zweiFaktorEingerichtet);
+      if (!pflichtDarfAn(adminHatFaktor)) return hinweis('Die Pflicht bleibt aus, solange dieses Administratorkonto keinen zweiten Faktor eingerichtet hat.', 'fehler');
+      if (!CLOUD) return hinweis('Die Pflicht wird nur im Firebase-Betrieb erzwungen. Der Schalter bleibt aus.', 'fehler');
       if (!(await mitZweitemFaktorAngemeldet())) return hinweis('Bitte ab- und mit Code wieder anmelden, dann einschalten', 'fehler');
       if (!bestaetigen('Zwei-Faktor-Pflicht einschalten? Administratoren ohne eingerichtete Authenticator-App kommen danach nicht mehr an Mitglieder- und Finanzdaten.')) return;
     }
@@ -263,7 +265,7 @@ function Sicherheit({ d, b: ich }: SeitenProps) {
         ].map((t) => <li key={t} className="flex gap-2"><CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />{t}</li>)}</ul>
       </Karte>
       <Karte titel={<span className="flex items-center gap-2"><KeyRound className="h-4 w-4" />Zwei-Faktor-Pflicht</span>}>
-        <Schalter an={!!v.zweiFaktorPflicht} onChange={pflichtUmschalten} label="Administratoren müssen sich mit Authenticator-App anmelden" beschreibung="Wird in den Firestore-Sicherheitsregeln erzwungen. Voraussetzung: Identity Platform mit TOTP ist in Firebase eingeschaltet (README)." />
+        <Schalter an={!!v.zweiFaktorPflicht} onChange={pflichtUmschalten} label="Administratoren müssen sich mit Authenticator-App anmelden" beschreibung="Standard aus. Lässt sich erst einschalten, wenn dieses Administratorkonto einen zweiten Faktor eingerichtet hat. Danach erzwingen die Firestore-Regeln die Anmeldung mit Code." />
         {ich.rolle !== 'admin' && <p className="mt-3 text-xs text-slate-500">Nur Administratoren können die Pflicht ändern.</p>}
         <div className="mt-4"><ZweiFaktorKarte verein={v} /></div>
       </Karte>

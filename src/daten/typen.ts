@@ -1,5 +1,6 @@
 // Datenmodell des Vereinsportals. Alle Datumswerte als ISO-Text: Tag "YYYY-MM-DD", Zeitpunkt "YYYY-MM-DDTHH:mm".
 import type { Recht, Rolle } from './rechte';
+import type { EmailCode, Notfallcode } from './zweiFaktorCodes';
 
 export interface Kontaktperson { id: string; name: string; amt: string; email?: string; telefon?: string; bild?: string }
 export interface Chronikeintrag { id: string; jahr: string; titel: string; text: string }
@@ -265,6 +266,13 @@ export interface Benutzer {
   kassenwartAutomatisch?: boolean;
   /** Rolle vor der automatischen Kassenwart-Zuweisung */
   rolleVorKassenwart?: Rolle | '';
+  /** Zweiter Faktor ist eingerichtet. Das Geheimnis der App liegt nicht hier. */
+  zweiFaktorEingerichtet?: boolean;
+  /** Notfallcodes nur als Hash, jeder Eintrag höchstens einmal benutzt */
+  notfallcodes?: Notfallcode[];
+  notfallVersuche?: number;
+  /** E-Mail-Code nur als Hash, mit Ablauf und Versuchszähler */
+  emailCode?: EmailCode;
 }
 
 export interface Mitglied {

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, CalendarPlus, ChevronLeft, ChevronRight, MapPin, Clock, X, PlayCircle, ExternalLink, LogIn, Search, ShieldCheck } from 'lucide-react';
 import { Link, navigiere } from '../router';
 import { useDaten } from './daten';
-import { anmelden, passwortLinkSenden, useBenutzer, zweitenFaktorBestaetigen } from '../daten/anmeldung';
+import { anmelden, emailCodeAnfordern, emailCodeBestaetigen, notfallcodeEinloesen, passwortLinkSenden, useBenutzer, zweitenFaktorBestaetigen } from '../daten/anmeldung';
 import { useEinwilligung } from './Einwilligung';
 import { CLOUD } from '../daten/modus';
 import { alsDatum, alsIcs, datumKurz, datumLang, monatsName, tagIso, uhrzeit } from '../daten/auswertung';
@@ -313,11 +313,14 @@ export function Login() {
   useEffect(() => { if (benutzer) navigiere('/intern', true); }, [benutzer]);
   const [laeuft, setLaeuft] = useState(false);
   const [code, setCode] = useState<string | null>(null);
+  const [weg, setWeg] = useState<'app' | 'notfall' | 'email'>('app');
+  const [demoMail, setDemoMail] = useState('');
+  const [mailHinweis, setMailHinweis] = useState('');
   const absenden = async (e: React.FormEvent) => {
     e.preventDefault();
     setLaeuft(true);
     if (code !== null) {
-      const f = await zweitenFaktorBestaetigen(code);
+      const f = weg === 'notfall' ? await notfallcodeEinloesen(email, code, passwort) : weg === 'email' ? await emailCodeBestaetigen(email, code, passwort) : await zweitenFaktorBestaetigen(code);
       setLaeuft(false);
       if (f) setFehler(f);
       return;
@@ -325,7 +328,7 @@ export function Login() {
     const r = await anmelden(email, passwort);
     setLaeuft(false);
     if (!r.ok) {
-      if (r.zweiterFaktor) { setCode(''); setFehler(''); return; }
+      if (r.zweiterFaktor) { setCode(''); setWeg('app'); setFehler(''); return; }
       setFehler(r.fehler);
     }
   };
@@ -345,10 +348,22 @@ export function Login() {
         </div>
         {code !== null ? (
           <form onSubmit={absenden} className="space-y-4">
-            <p className="flex items-start gap-2 rounded-xl bg-primaer/5 p-3 text-sm text-slate-700"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primaer" />Dieses Konto ist mit Zwei-Faktor-Anmeldung geschützt. Bitte den 6-stelligen Code aus deiner Authenticator-App eingeben.</p>
-            <Feld label="Code aus der App" fehler={fehler}><Eingabe inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" required autoFocus value={code} onChange={(e) => setCode(e.target.value)} className="zahlen text-center text-2xl tracking-[0.4em]" /></Feld>
+            <p className="flex items-start gap-2 rounded-xl bg-primaer/5 p-3 text-sm text-slate-700"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primaer" />{weg === 'app' ? 'Bitte den 6-stelligen Code aus der Authenticator-App eingeben. Das ist der empfohlene Weg.' : weg === 'notfall' ? 'Jeder Notfallcode gilt nur einmal. Danach ist er verbraucht.' : 'E-Mail-Code ist schwächer als die App: er kann mitgelesen werden und gilt nur zehn Minuten.'}</p>
+            <Feld label={weg === 'app' ? 'Code aus der App' : weg === 'notfall' ? 'Notfallcode' : 'E-Mail-Code'} fehler={fehler}><Eingabe inputMode={weg === 'app' || weg === 'email' ? 'numeric' : 'text'} autoComplete="one-time-code" required autoFocus value={code} onChange={(e) => setCode(e.target.value)} className="zahlen text-center text-2xl tracking-[0.3em]" /></Feld>
             <Knopf type="submit" art="primaer" className="w-full" laedt={laeuft}>Bestätigen</Knopf>
-            <button type="button" onClick={() => { setCode(null); setFehler(''); }} className="block w-full text-center text-sm text-slate-500 hover:underline">Zurück</button>
+            {weg !== 'email' && <button type="button" className="block w-full text-center text-sm text-slate-500 hover:underline" onClick={() => { setWeg('email'); setFehler(''); setCode(''); }}>Stattdessen Code per E-Mail (schwächer)</button>}
+            {weg === 'email' && <button type="button" className="block w-full text-center text-sm font-medium text-amber-800 hover:underline" onClick={async () => {
+              const r = await emailCodeAnfordern(email);
+              if (r.fehler) return setFehler(r.fehler);
+              setDemoMail(r.demoCode ?? '');
+              setMailHinweis(r.hinweis ?? '');
+              setFehler('');
+            }}>E-Mail-Code anfordern</button>}
+            {demoMail && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950 ring-1 ring-amber-200">Schwächerer Ersatz, nur in der Demo sichtbar, weil keine E-Mail verschickt wird: <b className="zahlen">{demoMail}</b></p>}
+            {mailHinweis && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950 ring-1 ring-amber-200">{mailHinweis}</p>}
+            {weg !== 'notfall' && <button type="button" className="block w-full text-center text-sm text-slate-500 hover:underline" onClick={() => { setWeg('notfall'); setFehler(''); setCode(''); }}>Notfallcode verwenden</button>}
+            {weg !== 'app' && <button type="button" className="block w-full text-center text-sm text-slate-500 hover:underline" onClick={() => { setWeg('app'); setFehler(''); setCode(''); }}>Zurück zur Authenticator-App</button>}
+            <button type="button" onClick={() => { setCode(null); setWeg('app'); setDemoMail(''); setFehler(''); }} className="block w-full text-center text-sm text-slate-500 hover:underline">Zurück</button>
           </form>
         ) : (
           <form onSubmit={absenden} className="space-y-4">
