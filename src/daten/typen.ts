@@ -132,6 +132,14 @@ export interface EmailVorlage { id: string; name: string; betreff: string; text:
 export interface Postausgang {
   id: string; datum: string; autor: string; art: string; an: { name?: string; email: string }[]; betreff: string; text: string;
   status: 'warteschlange' | 'gesendet' | 'fehler' | 'programm'; gesendetAm?: string; fehler?: string; anhang?: { name: string; daten: string };
+  /** Antwort auf eine Mail aus dem Posteingang: Message-ID und Verweise für die richtige Einordnung beim Empfänger */
+  inReplyTo?: string; referenzen?: string; posteingangId?: string;
+}
+
+/** Eingegangene E-Mail aus dem Vereinspostfach (holt der GitHub-Job werkzeuge/posteingang.mjs per IMAP) */
+export interface PosteingangMail {
+  id: string; datum: string; von: string; vonAdresse: string; an: string; cc?: string; betreff: string; text: string; vorschau: string;
+  gelesen: boolean; erledigt?: boolean; beantwortet?: string; messageId?: string; referenzen?: string; anhaenge?: { name: string; groesse: number }[];
 }
 
 export interface Vereinsheim { name: string; text: string; oeffnungszeiten: string; telefon?: string; angebot?: string; bild?: string }
@@ -371,6 +379,7 @@ export interface Datenbestand {
   buchungen: Buchung[];
   finanzbelege: Finanzbeleg[];
   postausgang: Postausgang[];
+  posteingang: PosteingangMail[];
   artikel: ShopArtikel[];
   bestellungen: Bestellung[];
   protokoll: Protokolleintrag[];

@@ -44,5 +44,7 @@ test('Hilfe beschreibt keine nicht vorhandene Import-Funktion und jede Verwaltun
     assert.ok(a.schritte.length >= 2 && a.schritte.length <= 4, a.id);
     assert.ok(a.was.length > 10 && a.wofuer.length > 10, a.id);
   }
-  assert.equal(HILFE.find((a) => a.id === 'email')?.was.includes('gemeinsames Postfach'), true);
+  // Eingehende Mail gibt es jetzt im Portal-Postfach – die Hilfe muss dorthin verweisen
+  assert.equal(HILFE.find((a) => a.id === 'email')?.was.includes('„Postfach“'), true);
+  assert.equal(HILFE.find((a) => a.id === 'postfach')?.pfad, '/admin/postfach');
 });

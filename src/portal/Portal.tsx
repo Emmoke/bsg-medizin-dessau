@@ -22,6 +22,7 @@ import { BenutzerVerwaltung, Dashboard, FormulareVerwaltung, ProtokollAnsicht, R
 import { GaestebuchVerwaltung, GegnerVerwaltung, WebseiteVerwaltung } from './AdminWeb';
 import { Finanzen } from './Finanzen';
 import { EmailCenter } from './Email';
+import { Postfach, ungelesenePost } from './Postfach';
 import { Werbung } from './Werbung';
 import { Besucher } from './Besucher';
 import { Logo } from './Logo';
@@ -63,6 +64,7 @@ const BEREICHE: { titel: string; eintraege: Eintrag[] }[] = [
     { pfad: '/admin/vertraege', text: 'Verträge', icon: FileSignature, recht: 'vertraege.verwalten', seite: (p) => <VertraegeSeite {...p} /> },
     { pfad: '/admin/finanzen', text: 'Finanzen & Kasse', icon: Wallet, recht: 'finanzen.verwalten', seite: (p) => <Finanzen {...p} />, zahl: (d) => d.finanzbelege.filter((b) => b.typ === 'rechnung' && b.status === 'offen' && !!b.faellig && b.faellig < new Date().toISOString().slice(0, 10)).length },
     { pfad: '/admin/shop', text: 'Fanshop', icon: ShoppingBag, recht: 'shop.verwalten', seite: (p) => <ShopVerwaltung {...p} />, zahl: (d) => d.bestellungen.filter((b) => b.status === 'neu').length },
+    { pfad: '/admin/postfach', text: 'Postfach', icon: Inbox, recht: 'email.senden', seite: (p) => <Postfach {...p} />, zahl: (d) => ungelesenePost(d) },
     { pfad: '/admin/email', text: 'E-Mail & Rundschreiben', icon: Mail, recht: 'email.senden', seite: (p) => <EmailCenter {...p} /> },
     { pfad: '/admin/werbung', text: 'Werbung & Social Media', icon: Megaphone, recht: 'werbung.erstellen', seite: (p) => <Werbung {...p} /> },
     { pfad: '/admin/besucher', text: 'Besucher', icon: BarChart3, recht: 'statistik.sehen', seite: (p) => <Besucher {...p} /> },

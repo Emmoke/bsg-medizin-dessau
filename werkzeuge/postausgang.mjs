@@ -123,7 +123,10 @@ for (const d of offen.docs) {
       subject: m.betreff,
       text: m.text,
       attachments: anhang ? [{ filename: m.anhang.name, path: anhang }] : [],
+      // Antwort aus dem Postfach: richtig in den Verlauf beim Empfänger einordnen
+      ...(m.inReplyTo ? { inReplyTo: m.inReplyTo, references: [m.referenzen, m.inReplyTo].filter(Boolean).join(' ') } : {}),
     });
+    if (m.posteingangId) await db.doc(`posteingang/${m.posteingangId}`).update({ beantwortet: new Date().toISOString().slice(0, 16) }).catch(() => {});
     await d.ref.update({ status: 'gesendet', gesendetAm: new Date().toISOString().slice(0, 16), fehler: admin.firestore.FieldValue.delete() });
     console.log(`gesendet: ${m.betreff} → ${m.an.length} Empfänger`);
   } catch (f) {
