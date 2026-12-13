@@ -9,7 +9,7 @@ import type { Verein } from '../daten/typen';
 import { Wappen } from './Teile';
 
 /** Seiten, die auch im Testbetrieb für alle erreichbar sind */
-export const IM_TESTBETRIEB_OFFEN = ['/login', '/impressum', '/datenschutz', '/einrichtung'];
+export const IM_TESTBETRIEB_OFFEN = ['/login', '/impressum', '/datenschutz', '/einrichtung', '/hilfe'];
 
 export const imTestbetrieb = (v: Pick<Verein, 'veroeffentlicht'>) => CLOUD && v.veroeffentlicht !== true;
 

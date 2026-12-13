@@ -20,6 +20,7 @@ import { aufStatus, eingerichtet } from './daten/cloud';
 import { Link } from './router';
 import { useAnmeldungLaedt, useBenutzer } from './daten/anmeldung';
 import { IM_TESTBETRIEB_OFFEN, Testbetrieb, TestbetriebBalken, imTestbetrieb } from './oeffentlich/Testbetrieb';
+import { HilfeSeite } from './oeffentlich/HilfeSeite';
 
 const VEREIN: Record<string, VereinTeil> = {
   '/verein': 'ueber', '/verein/vorstand': 'vorstand', '/verein/geschichte': 'geschichte', '/verein/satzung': 'satzung',
@@ -58,6 +59,7 @@ function OeffentlicheSeite({ pfad }: { pfad: string }) {
   if (pfad === '/kasse') return <Kasse />;
   if (pfad === '/agb') return <Rechtstext art="agb" />;
   if (pfad === '/widerruf') return <Rechtstext art="widerruf" />;
+  if (pfad === '/hilfe') return <HilfeSeite ziel="oeffentlich" />;
   return <NichtGefunden />;
 }
 

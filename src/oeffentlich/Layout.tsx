@@ -1,8 +1,11 @@
 // Rahmen der öffentlichen Seite: Kopfzeile mit Menü (Desktop-Aufklappmenüs, mobiles Menü), Fußzeile mit Sponsoren.
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, Menu, X, Mail, Phone, LogIn, MapPin, UserCircle, ShoppingCart } from 'lucide-react';
 import { useWarenkorb } from '../daten/shop';
 import { EinwilligungsHinweis, einstellungenOeffnen } from './Einwilligung';
+import { Suchfeld } from '../ui/Suche';
+import { indexBauen, OEFFENTLICHE_SEITEN } from '../daten/suchindex';
+import { HILFE } from '../daten/hilfe';
 
 // Markenzeichen als schlichte Linien-Icons (lucide liefert keine Markenlogos mehr)
 const Facebook = (p: { className?: string }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" /></svg>;
@@ -95,6 +98,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
   useEffect(() => { setMobil(false); }, [pfad]);
   useEffect(() => { const f = () => setGescrollt(window.scrollY > 10); f(); window.addEventListener('scroll', f, { passive: true }); return () => window.removeEventListener('scroll', f); }, []);
   const sponsoren = d.sponsoren.filter((s) => s.aktiv);
+  const sucheQuelle = useMemo(() => indexBauen({
+    seiten: OEFFENTLICHE_SEITEN,
+    mannschaften: d.mannschaften,
+    news: d.news.filter((n) => n.status === 'veroeffentlicht'),
+    termine: d.termine.filter((t) => t.oeffentlich),
+    dokumente: d.dokumente.filter((x) => x.sichtbar === 'oeffentlich'),
+    hilfe: HILFE.filter((h) => h.ziel === 'oeffentlich'),
+    funktionen: [],
+    mitglieder: null,
+  }), [d]);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -129,6 +142,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             {menue.map((p) => <Aufklapp key={p.text} p={p} />)}
           </nav>
           <div className="flex items-center gap-2">
+            <Suchfeld quelle={sucheQuelle} beschriftung="Webseite durchsuchen" />
             <KorbSymbol />
             <Link to="/mitglied-werden" className="hidden rounded-full bg-akzent px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:brightness-105 sm:inline-flex">Mitglied werden</Link>
             <button className="rounded-lg p-2 text-slate-700 hover:bg-slate-100 xl:hidden" onClick={() => setMobil(!mobil)} aria-label="Menü" aria-expanded={mobil}>
@@ -208,6 +222,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-slate-500 sm:px-6">
             <span>© {new Date().getFullYear()} {v.name}</span>
             <span className="flex flex-wrap gap-x-4 gap-y-1">
+              <Link to="/hilfe" className="hover:text-white">Hilfe</Link>
               <Link to="/impressum" className="hover:text-white">Impressum</Link><Link to="/datenschutz" className="hover:text-white">Datenschutz</Link>
               {v.shop?.aktiv && <><Link to="/agb" className="hover:text-white">AGB</Link><Link to="/widerruf" className="hover:text-white">Widerruf</Link></>}
               <button onClick={einstellungenOeffnen} className="hover:text-white">Cookie-Einstellungen</button>
