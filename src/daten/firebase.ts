@@ -69,6 +69,8 @@ export function fehlerText(e: unknown): string {
     'auth/invalid-verification-code': 'Der Code stimmt nicht. Bitte den aktuellen 6-stelligen Code aus der App eingeben.',
     'auth/unverified-email': 'Bitte zuerst die E-Mail-Adresse bestätigen (Link im Postfach).',
     'auth/maximum-second-factor-count-exceeded': 'Es ist bereits ein zweiter Faktor eingerichtet.',
+    'functions/not-found': 'Der Zwei-Faktor-Dienst ist noch nicht veröffentlicht. Bitte die Authenticator-App nutzen oder einen Administrator bitten.',
+    'functions/unavailable': 'Der Zwei-Faktor-Dienst ist gerade nicht erreichbar.',
     'auth/admin-restricted-operation': 'Die Zwei-Faktor-Anmeldung ist in Firebase noch nicht freigeschaltet (siehe README: Identity Platform + TOTP).',
     'auth/operation-not-allowed-mfa': 'Zwei-Faktor-Anmeldung ist in Firebase noch nicht eingeschaltet (siehe README).',
     'auth/password-does-not-meet-requirements': 'Das Passwort erfüllt die Passwortrichtlinie nicht (mind. 10 Zeichen, Groß-/Kleinbuchstaben, Zahl).',

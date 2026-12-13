@@ -9,7 +9,7 @@ import { ALLE_RECHTE, FESTE_RECHTE, RECHTE, ROLLEN, STANDARD_RECHTE, rollenName,
 import { passwortHash } from '../daten/sha256';
 import { CLOUD } from '../daten/modus';
 import { fehlerText, kontoAnlegen } from '../daten/firebase';
-import { passwortLinkSenden } from '../daten/anmeldung';
+import { passwortLinkSenden, zweiFaktorZuruecksetzen } from '../daten/anmeldung';
 import { alsDatum, alterAm, bilanz, datumKurz, ibanMaskieren, uhrzeit } from '../daten/auswertung';
 import type { Antrag, Benutzer, Datenbestand } from '../daten/typen';
 import { Auswahl, Dialog, Eingabe, Feld, Kachel, Karte, Knopf, Kopf, Leer, Marke, Reiter, Schalter, bestaetigen, hinweis } from '../ui/bausteine';
@@ -175,6 +175,13 @@ export function BenutzerVerwaltung({ d, b }: SeitenProps) {
               {offen.neuesPasswort ? <p className="mt-1 text-sm">Neues Passwort: <code className="rounded bg-white px-2 py-0.5 font-bold">{offen.neuesPasswort}</code> – bitte sicher weitergeben, es wird nach dem Speichern nicht mehr angezeigt.</p>
                 : CLOUD ? <Knopf klein className="mt-2" onClick={async () => { const f = await passwortLinkSenden(offen.email); hinweis(f ?? `Link zum Zurücksetzen an ${offen.email} geschickt`, f ? 'fehler' : 'ok'); }}>Link zum Zurücksetzen per E-Mail senden</Knopf>
                 : <Knopf klein className="mt-2" onClick={() => setOffen({ ...offen, neuesPasswort: zufallsPasswort() })}>Passwort zurücksetzen</Knopf>}
+              {(offen.zweiFaktorEingerichtet || (offen.notfallcodes?.length ?? 0) > 0) && offen.id !== b.id && <Knopf art="gefahr" klein className="mt-2" onClick={async () => {
+                if (!bestaetigen(`Zwei-Faktor-Anmeldung von ${offen.vorname} ${offen.nachname} zurücksetzen? Die Person muss sie danach neu einrichten.`)) return;
+                const f = await zweiFaktorZuruecksetzen(offen, b);
+                if (f) return hinweis(f, 'fehler');
+                setOffen({ ...offen, zweiFaktorEingerichtet: false, notfallcodes: [], notfallVersuche: 0, emailCode: undefined });
+                hinweis('Zurückgesetzt und protokolliert. Die Person richtet die Anmeldung neu ein.');
+              }}>Zwei-Faktor zurücksetzen</Knopf>}
             </div>
             <Schalter an={offen.aktiv} onChange={(v) => setOffen({ ...offen, aktiv: v })} label="Zugang aktiv" beschreibung="Aus = Login gesperrt" />
           </div>

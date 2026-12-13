@@ -10,7 +10,9 @@ import type { Benutzer } from './typen';
 import { abonnieren, aktualisieren, hinzufuegen, jetztIso, lesen, neueId, setzeAkteur } from './speicher';
 import { passwortHash } from './sha256';
 import { CLOUD } from './modus';
-import { auth, db, fehlerText } from './firebase';
+import { app, auth, db, fehlerText } from './firebase';
+import { getFunctions, httpsCallable } from 'firebase/functions';
+import { emailCodeErzeugen, emailCodePruefen, notfallcodePruefen, totpPruefen, totpSchluesselName } from './zweiFaktorCodes';
 import { angemeldeteUid, aufStatus } from './cloud';
 
 const SITZUNG = 'vereinsportal:sitzung';
@@ -81,6 +83,10 @@ export async function anmelden(email: string, passwort: string): Promise<{ ok: t
     return { ok: false, fehler: 'E-Mail oder Passwort stimmt nicht.' };
   }
   if (!b.aktiv) return { ok: false, fehler: b.registriertAm && !b.letzteAnmeldung ? 'Deine Registrierung ist eingegangen und wartet auf Freischaltung durch den Verein.' : 'Dieses Konto ist gesperrt. Bitte an den Vorstand wenden.' };
+  if (b.zweiFaktorEingerichtet) {
+    demoFaktorId = b.id;
+    return { ok: false, fehler: '', zweiterFaktor: true };
+  }
   fehlversuche = 0;
   demoId = b.id;
   if (hatSitzungsspeicher) sessionStorage.setItem(SITZUNG, b.id);
@@ -164,9 +170,50 @@ export async function registrieren(w: { vorname: string; nachname: string; email
 
 // ---- Zwei-Faktor-Anmeldung (TOTP, Authenticator-App) über Firebase Authentication mit Identity Platform ----
 let offenerResolver: MultiFactorResolver | null = null;
+let demoFaktorId: string | null = null;
+
+function demoSitzungOeffnen(b: Benutzer, aktion = 'Anmeldung') {
+  demoFaktorId = null;
+  fehlversuche = 0;
+  demoId = b.id;
+  if (hatSitzungsspeicher) sessionStorage.setItem(SITZUNG, b.id);
+  aktualisieren('benutzer', b.id, { letzteAnmeldung: jetztIso() }, aktion);
+  melden();
+}
+
+/** Demo: App-Code, Notfallcode oder E-Mail-Code. Im Firebase-Betrieb nur die App, sonst die Function. */
+async function demoFaktorBestaetigen(art: 'app' | 'notfall' | 'email', code: string): Promise<string | null> {
+  const b = lesen().benutzer.find((x) => x.id === demoFaktorId);
+  if (!b) return 'Bitte erneut anmelden.';
+  if (art === 'app') {
+    const secret = hatSitzungsspeicher ? sessionStorage.getItem(totpSchluesselName(b.id)) : null;
+    if (!secret || !(await totpPruefen(secret, code))) return 'Code stimmt nicht.';
+    demoSitzungOeffnen(b);
+    return null;
+  }
+  if (art === 'notfall') {
+    const r = notfallcodePruefen(b.notfallcodes ?? [], code, b.notfallVersuche ?? 0);
+    if (!r.ok) {
+      aktualisieren('benutzer', b.id, { notfallVersuche: r.versuche });
+      return r.fehler;
+    }
+    aktualisieren('benutzer', b.id, { notfallcodes: r.eintraege, notfallVersuche: 0 });
+    demoSitzungOeffnen(b, `Anmeldung mit Notfallcode: ${b.vorname} ${b.nachname}`);
+    return null;
+  }
+  const r = emailCodePruefen(b.emailCode, code, Date.now());
+  if (!r.ok) {
+    if (r.eintrag) aktualisieren('benutzer', b.id, { emailCode: r.eintrag });
+    return r.fehler;
+  }
+  aktualisieren('benutzer', b.id, { emailCode: undefined });
+  demoSitzungOeffnen(b, `Anmeldung mit E-Mail-Code: ${b.vorname} ${b.nachname}`);
+  return null;
+}
 
 /** Zweiten Faktor bei der Anmeldung bestätigen (6-stelliger Code aus der App) */
 export async function zweitenFaktorBestaetigen(code: string): Promise<string | null> {
+  if (!CLOUD) return demoFaktorBestaetigen('app', code);
   if (!offenerResolver) return 'Bitte erneut anmelden.';
   const hinweis = offenerResolver.hints.find((h) => h.factorId === TotpMultiFactorGenerator.FACTOR_ID) ?? offenerResolver.hints[0];
   try {
@@ -197,6 +244,50 @@ export async function zweiFaktorAbschliessen(secret: TotpSecret, code: string): 
   const u = auth.currentUser;
   if (!u) return 'Nicht angemeldet.';
   try { await multiFactor(u).enroll(TotpMultiFactorGenerator.assertionForEnrollment(secret, code.replace(/\s/g, '')), 'Authenticator-App'); return null; } catch (e) { return fehlerText(e); }
+}
+
+/** Notfallcode einlösen. In der Demo bleibt die App eingerichtet. Im Firebase-Betrieb hebt die Function den Faktor auf. */
+export async function notfallcodeEinloesen(email: string, code: string, passwort: string): Promise<string | null> {
+  if (!CLOUD) return demoFaktorBestaetigen('notfall', code);
+  const fn = httpsCallable<{ email: string; code: string }, { ok: boolean }>(getFunctions(app, 'europe-west3'), 'notfallcode');
+  try { await fn({ email: email.trim(), code }); } catch (e) { return fehlerText(e); }
+  const r = await anmelden(email, passwort);
+  return r.ok ? null : r.fehler;
+}
+
+/** E-Mail-Code anfordern. Demo gibt den Code einmal zurück, Firebase legt ihn nur gehasht ab und schickt die Mail über den Postausgang. */
+export async function emailCodeAnfordern(email: string): Promise<{ fehler?: string; demoCode?: string; hinweis?: string }> {
+  if (!CLOUD) {
+    const b = lesen().benutzer.find((x) => x.id === demoFaktorId);
+    if (!b) return { fehler: 'Bitte erneut anmelden.' };
+    const erzeugt = emailCodeErzeugen(Date.now());
+    aktualisieren('benutzer', b.id, { emailCode: erzeugt.eintrag });
+    return { demoCode: erzeugt.klartext };
+  }
+  const fn = httpsCallable<{ email: string }, { ok: boolean }>(getFunctions(app, 'europe-west3'), 'emailCode');
+  try {
+    await fn({ email: email.trim() });
+    return { hinweis: 'Wenn für dieses Konto ein zweiter Faktor eingerichtet ist, liegt der Code in einigen Minuten im Postfach. Der Versand läuft über das Vereinspostfach.' };
+  } catch (e) { return { fehler: fehlerText(e) }; }
+}
+
+export async function emailCodeBestaetigen(email: string, code: string, passwort: string): Promise<string | null> {
+  if (!CLOUD) return demoFaktorBestaetigen('email', code);
+  const fn = httpsCallable<{ email: string; code: string }, { ok: boolean }>(getFunctions(app, 'europe-west3'), 'emailCodePruefen');
+  try { await fn({ email: email.trim(), code }); } catch (e) { return fehlerText(e); }
+  const r = await anmelden(email, passwort);
+  return r.ok ? null : r.fehler;
+}
+
+/** Administrator setzt den zweiten Faktor zurück. Protokoll: Zeitpunkt, Administrator, Benutzer. */
+export async function zweiFaktorZuruecksetzen(ziel: Benutzer, admin: Benutzer): Promise<string | null> {
+  if (CLOUD) {
+    const fn = httpsCallable<{ uid: string }, { ok: boolean }>(getFunctions(app, 'europe-west3'), 'zweiFaktorZuruecksetzen');
+    try { await fn({ uid: ziel.id }); } catch (e) { return fehlerText(e); }
+  }
+  if (hatSitzungsspeicher) sessionStorage.removeItem(totpSchluesselName(ziel.id));
+  aktualisieren('benutzer', ziel.id, { zweiFaktorEingerichtet: false, notfallcodes: [], notfallVersuche: 0, emailCode: undefined }, `Zwei-Faktor zurückgesetzt für ${ziel.vorname} ${ziel.nachname} durch ${admin.vorname} ${admin.nachname}`);
+  return null;
 }
 
 export async function zweiFaktorEntfernen(): Promise<string | null> {

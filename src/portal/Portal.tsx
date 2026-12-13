@@ -113,7 +113,8 @@ export function Portal({ pfad }: { pfad: string }) {
   }, []);
   const laedt = useAnmeldungLaedt();
   const ohneProfil = useKontoOhneProfil();
-  const sperre = useZweiFaktorSperre(b, d.verein);
+  const adminHatFaktor = d.benutzer.some((u) => u.aktiv && u.rolle === 'admin' && !!u.zweiFaktorEingerichtet);
+  const sperre = useZweiFaktorSperre(b, d.verein, adminHatFaktor);
   const sucheQuelle = useMemo(() => {
     if (!b) return [];
     return indexBauen({

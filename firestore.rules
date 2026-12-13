@@ -84,7 +84,13 @@ service cloud.firestore {
         || darf('benutzer.verwalten');
       allow update: if darf('benutzer.verwalten')
         || kassenwartRolleSetzen()
-        || (aktiv() && request.auth.uid == uid && nurFelder(['vorname', 'nachname', 'telefon', 'letzteAnmeldung']));
+        || (aktiv() && request.auth.uid == uid && nurFelder(['vorname', 'nachname', 'telefon', 'letzteAnmeldung', 'zweiFaktorEingerichtet', 'notfallcodes', 'notfallVersuche'])
+          && request.resource.data.get('notfallcodes', []).size() <= 8
+          && request.resource.data.get('notfallVersuche', 0) >= 0
+          && request.resource.data.get('notfallVersuche', 0) <= 5
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['notfallVersuche'])
+            || request.resource.data.diff(resource.data).affectedKeys().hasAny(['notfallcodes'])
+            || request.resource.data.get('notfallVersuche', 0) >= resource.data.get('notfallVersuche', 0)));
       allow delete: if darf('benutzer.verwalten') && request.auth.uid != uid;
     }
 
