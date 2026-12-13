@@ -16,14 +16,43 @@ service cloud.firestore {
       return !eingerichtet() || verein().get('zweiFaktorPflicht', false) != true
         || request.auth.token.firebase.get('sign_in_second_factor', null) != null;
     }
+    function istVerknuepfterKassenwart() {
+      return eingerichtet() && verein().get('finanzen', {}).get('kassenwartId', '') == request.auth.uid;
+    }
+    function hatMatrixRecht(recht) {
+      return verein().rechte.keys().hasAny([rolle()]) && recht in verein().rechte[rolle()];
+    }
     function darf(recht) {
       return aktiv() && ((rolle() == 'admin' && zweiterFaktorOk())
-        || (eingerichtet() && rolle() != 'admin' && recht in verein().rechte[rolle()]));
+        || (eingerichtet() && rolle() != 'admin' && (
+          hatMatrixRecht(recht)
+          // Rolle Buchhaltung, solange die Matrix den Eintrag noch nicht hat
+          || (rolle() == 'buchhaltung' && recht in ['intern.zugang', 'finanzen.verwalten'])
+          // verknüpftes Kassenwart-Konto, unabhängig von der bisherigen Rolle
+          || (istVerknuepfterKassenwart() && recht in ['intern.zugang', 'finanzen.verwalten'])
+        )));
     }
     // Testbetrieb: Inhalte für Gäste erst nach Veröffentlichung (meta/verein.veroeffentlicht), Angemeldete sehen immer alles
     function sichtbar() { return aktiv() || (eingerichtet() && verein().get('veroeffentlicht', false) == true); }
     function trainerVon(mannschaftId) { return aktiv() && rolle() == 'trainer' && mannschaftId in ich().mannschaftIds; }
     function nurFelder(felder) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(felder); }
+    // Kassen- oder Vereinsverwaltung setzt nur die Rolle Buchhaltung bzw. setzt eine automatische Zuweisung zurück. Nie Admin oder Vorstand.
+    function kassenwartRolleSetzen() {
+      return (darf('finanzen.verwalten') || darf('verein.verwalten'))
+        && nurFelder(['rolle', 'kassenwartAutomatisch', 'rolleVorKassenwart'])
+        && resource.data.rolle in ['mitglied', 'trainer', 'redakteur', 'buchhaltung']
+        && (
+          (request.resource.data.rolle == 'buchhaltung'
+            && resource.data.rolle != 'buchhaltung'
+            && request.resource.data.kassenwartAutomatisch == true
+            && request.resource.data.rolleVorKassenwart == resource.data.rolle)
+          || (resource.data.rolle == 'buchhaltung'
+            && resource.data.get('kassenwartAutomatisch', false) == true
+            && request.resource.data.kassenwartAutomatisch == false
+            && request.resource.data.rolle == resource.data.get('rolleVorKassenwart', 'mitglied')
+            && request.resource.data.rolle in ['mitglied', 'trainer', 'redakteur'])
+        );
+    }
     function team() { return request.resource != null ? request.resource.data.mannschaftId : resource.data.mannschaftId; }
 
     // ---- Vereinsdaten ----
@@ -54,6 +83,7 @@ service cloud.firestore {
           && request.resource.data.vorname.size() <= 60 && request.resource.data.nachname.size() <= 60)
         || darf('benutzer.verwalten');
       allow update: if darf('benutzer.verwalten')
+        || kassenwartRolleSetzen()
         || (aktiv() && request.auth.uid == uid && nurFelder(['vorname', 'nachname', 'telefon', 'letzteAnmeldung']));
       allow delete: if darf('benutzer.verwalten') && request.auth.uid != uid;
     }
