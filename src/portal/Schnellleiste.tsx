@@ -1,5 +1,6 @@
-// Schnellzugriff in der Verwaltung: nur vorhandene Seiten, nur mit dem passenden Recht.
-import { Bell, CalendarDays, CircleHelp, IdCard, Inbox, ListTodo, Mail, Mailbox, UserCog, Wallet } from 'lucide-react';
+// Schnellzugriff oben im Portal (für alle mit Zugang zur Verwaltung, auch unter /intern und /trainer):
+// nur vorhandene Seiten, nur mit dem passenden Recht.
+import { Bell, CalendarDays, LayoutDashboard, CircleHelp, IdCard, Inbox, ListTodo, Mail, Mailbox, UserCog, Wallet } from 'lucide-react';
 import { ungelesenePost } from './Postfach';
 import { sichtbareMitteilung } from './Portal';
 import { Link, usePfad } from '../router';
@@ -9,6 +10,7 @@ import { Suchfeld } from '../ui/Suche';
 import type { Suchquelle } from '../daten/suche';
 
 const PUNKTE: { pfad: string; text: string; recht: Recht; icon: typeof Mail; zahl?: (d: Datenbestand, b: Benutzer) => number }[] = [
+  { pfad: '/admin', text: 'Verwaltung', recht: 'admin.zugang', icon: LayoutDashboard },
   { pfad: '/admin/postfach', text: 'Postfach', recht: 'email.senden', icon: Mailbox, zahl: (d) => ungelesenePost(d) },
   { pfad: '/admin/email', text: 'E-Mail', recht: 'email.senden', icon: Mail },
   { pfad: '/intern/mitteilungen', text: 'Mitteilungen', recht: 'intern.zugang', icon: Bell,
@@ -31,7 +33,7 @@ export function Schnellleiste({ d, b, quelle }: { d: Datenbestand; b: Benutzer; 
     <div className="mb-4 flex items-center gap-2 rounded-2xl bg-white p-2 ring-1 ring-slate-200">
       <nav aria-label="Schnellzugriff" className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
         {punkte.map((p) => {
-          const an = pfad === p.pfad || pfad.startsWith(p.pfad + '/');
+          const an = pfad === p.pfad || (p.pfad !== '/admin' && pfad.startsWith(p.pfad + '/'));
           const n = p.zahl?.(d, b) ?? 0;
           return (
             <Link key={p.pfad} to={p.pfad} aria-current={an ? 'page' : undefined}

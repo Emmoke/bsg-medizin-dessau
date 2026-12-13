@@ -54,6 +54,8 @@ export interface Verein {
   emailVorlagen?: EmailVorlage[];
   /** Versand: über das eigene E-Mail-Programm oder automatisch über das Vereinspostfach (GitHub-Job, siehe README) */
   emailEinstellungen?: { versand: 'programm' | 'automatisch'; absenderName: string; signatur: string };
+  /** Verbindung zum Vereinspostfach (ohne Passwort – das liegt nur schreibbar in geheim/postfach) */
+  emailKonto?: EmailKonto;
   rechteVersion?: number;
   /** Fanshop: Versand, Zahlarten, AGB und Widerrufsbelehrung */
   shop?: ShopEinstellungen;
@@ -128,10 +130,20 @@ export interface Finanzbeleg {
   /** Spendenbescheinigung */
   spendenart?: 'geld' | 'sach'; verzicht?: boolean; sachBeschreibung?: string;
 }
+export interface EmailKonto {
+  anbieter: string; adresse: string; name?: string;
+  smtpServer: string; smtpPort: number; imapServer: string; imapPort: number;
+  /** Posteingang abholen (aus = nur senden) */
+  abruf: boolean;
+  /** Wann zuletzt ein Passwort hinterlegt wurde (das Passwort selbst ist im Browser nie lesbar) */
+  passwortGesetzt?: string;
+}
 export interface EmailVorlage { id: string; name: string; betreff: string; text: string }
 export interface Postausgang {
   id: string; datum: string; autor: string; art: string; an: { name?: string; email: string }[]; betreff: string; text: string;
   status: 'warteschlange' | 'gesendet' | 'fehler' | 'programm'; gesendetAm?: string; fehler?: string; anhang?: { name: string; daten: string };
+  /** weitere Anhänge (data:…, medien:… oder postanhang:<id> beim Weiterleiten) und Kopie-Empfänger */
+  anhaenge?: { name: string; daten: string }[]; cc?: { name?: string; email: string }[];
   /** Antwort auf eine Mail aus dem Posteingang: Message-ID und Verweise für die richtige Einordnung beim Empfänger */
   inReplyTo?: string; referenzen?: string; posteingangId?: string;
 }
@@ -139,7 +151,11 @@ export interface Postausgang {
 /** Eingegangene E-Mail aus dem Vereinspostfach (holt der GitHub-Job werkzeuge/posteingang.mjs per IMAP) */
 export interface PosteingangMail {
   id: string; datum: string; von: string; vonAdresse: string; an: string; cc?: string; betreff: string; text: string; vorschau: string;
-  gelesen: boolean; erledigt?: boolean; beantwortet?: string; messageId?: string; referenzen?: string; anhaenge?: { name: string; groesse: number }[];
+  gelesen: boolean; erledigt?: boolean; beantwortet?: string; messageId?: string; referenzen?: string; antwortAn?: string;
+  /** Anhänge; mit id liegt der Inhalt in „postanhaenge“ (bis 700 KB) */
+  anhaenge?: { name: string; groesse: number; id?: string }[];
+  /** Gemeinsames Postfach: wer kümmert sich, interne Notiz */
+  zustaendigId?: string; notiz?: string;
 }
 
 export interface Vereinsheim { name: string; text: string; oeffnungszeiten: string; telefon?: string; angebot?: string; bild?: string }

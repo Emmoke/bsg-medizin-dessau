@@ -1,20 +1,37 @@
 // Postausgang verschicken (läuft als GitHub-Job alle 10 Minuten, siehe .github/workflows/postausgang.yml):
 // liest Firestore "postausgang" mit status "warteschlange", verschickt über das Vereinspostfach (SMTP) und setzt
 // status "gesendet" bzw. "fehler". Anhänge, die als "medien:<id>" ausgelagert sind, werden aus "medien" geholt.
-// Umgebung: FIREBASE_DIENSTKONTO (JSON), VEREIN_SMTP_ADRESSE, VEREIN_SMTP_PASSWORT, optional VEREIN_SMTP_SERVER (Standard Gmail).
+// Zugangsdaten: aus dem Portal (Verwaltung → Postfach → Verbindung) oder GitHub-Secrets, siehe postfach-konto.mjs.
+// Umgebung: FIREBASE_DIENSTKONTO (JSON), optional VEREIN_SMTP_ADRESSE, VEREIN_SMTP_PASSWORT, VEREIN_SMTP_SERVER.
 import admin from 'firebase-admin';
 import nodemailer from 'nodemailer';
+import { kontoLesen, ortszeit } from './postfach-konto.mjs';
 
 const e = process.env;
 admin.initializeApp({ credential: admin.credential.cert(JSON.parse(e.FIREBASE_DIENSTKONTO)) });
 const db = admin.firestore();
+const konto = await kontoLesen(db);
+const statusRef = db.doc('meta/postfach');
+if (!konto.adresse || !konto.passwort) {
+  console.log('Vereinspostfach ist noch nicht eingerichtet (Portal → Postfach → Verbindung) – nichts zu tun.');
+  process.exit(0);
+}
 const smtp = nodemailer.createTransport({
-  host: e.VEREIN_SMTP_SERVER || 'smtp.gmail.com', port: 465, secure: true,
-  auth: { user: e.VEREIN_SMTP_ADRESSE, pass: e.VEREIN_SMTP_PASSWORT },
+  host: konto.smtpServer, port: konto.smtpPort, secure: konto.smtpPort === 465,
+  auth: { user: konto.adresse, pass: konto.passwort },
 });
+// Verbindung prüfen und das Ergebnis für die Anzeige im Portal festhalten
+try { await smtp.verify(); }
+catch (f) {
+  await statusRef.set({ versand: { zuletzt: ortszeit(), fehler: String(f.message ?? f).slice(0, 300) } }, { merge: true });
+  console.error('SMTP-Anmeldung fehlgeschlagen:', f.message);
+  process.exit(1);
+}
+await statusRef.set({ versand: { zuletzt: ortszeit(), quelle: konto.quelle, fehler: admin.firestore.FieldValue.delete() } }, { merge: true });
 
-const verein = (await db.doc('meta/verein').get()).data() ?? {};
-const absender = `"${verein.emailEinstellungen?.absenderName || verein.name || 'Verein'}" <${e.VEREIN_SMTP_ADRESSE}>`;
+const verein = konto.verein;
+const ADRESSE = konto.adresse;
+const absender = `"${konto.name.replace(/"/g, '')}" <${ADRESSE}>`;
 const offen = await db.collection('postausgang').where('status', '==', 'warteschlange').limit(40).get();
 console.log(`${offen.size} E-Mail(s) im Postausgang`);
 
@@ -54,9 +71,9 @@ ${shop.agb ?? ''}
 
 Sportliche Grüße
 ${verein.name}`;
-    await smtp.sendMail({ from: absender, to: b.kunde.email, replyTo: shop.email || verein.email || e.VEREIN_SMTP_ADRESSE, subject: `Ihre Bestellung ${b.nummer}`, text });
+    await smtp.sendMail({ from: absender, to: b.kunde.email, replyTo: shop.email || verein.email || ADRESSE, subject: `Ihre Bestellung ${b.nummer}`, text });
     // Hinweis an den Verein
-    await smtp.sendMail({ from: absender, to: shop.email || verein.email || e.VEREIN_SMTP_ADRESSE, subject: `Neue Bestellung ${b.nummer} (${eur(gesamt)})`, text: `${b.kunde.name} <${b.kunde.email}> hat bestellt:\n\n${text}` });
+    await smtp.sendMail({ from: absender, to: shop.email || verein.email || ADRESSE, subject: `Neue Bestellung ${b.nummer} (${eur(gesamt)})`, text: `${b.kunde.name} <${b.kunde.email}> hat bestellt:\n\n${text}` });
     await d.ref.update({ bestaetigung: 'gesendet' });
     console.log(`Bestellbestätigung gesendet: ${b.nummer}`);
   } catch (f) {
@@ -66,7 +83,7 @@ ${verein.name}`;
 }
 
 // ---- Automatische Eingangsbestätigungen (Mitgliedsantrag, Kontaktanfrage) ----
-const vorstandAdresse = verein.domain && verein.email === verein.domain.info ? verein.domain.vorstand : verein.email || e.VEREIN_SMTP_ADRESSE;
+const vorstandAdresse = verein.domain && verein.email === verein.domain.info ? verein.domain.vorstand : verein.email || ADRESSE;
 for (const [sammlung, art] of [['antraege', 'Mitgliedsantrag'], ['anfragen', 'Anfrage']]) {
   const eingang = await db.collection(sammlung).where('bestaetigung', '==', 'offen').limit(20).get();
   for (const d of eingang.docs) {
@@ -76,7 +93,7 @@ for (const [sammlung, art] of [['antraege', 'Mitgliedsantrag'], ['anfragen', 'An
       const text = art === 'Mitgliedsantrag'
         ? `Hallo ${name},\n\nvielen Dank für deinen Mitgliedsantrag beim ${verein.name}! Er ist bei uns eingegangen; der Vorstand meldet sich in den nächsten Tagen mit der Aufnahmebestätigung.\n\nBis dahin bist du zum Probetraining jederzeit herzlich willkommen – die Trainingszeiten stehen auf unserer Webseite.\n\nSportliche Grüße\n${verein.name}`
         : `Hallo ${name},\n\nvielen Dank für deine Nachricht an den ${verein.name}${x.betreff ? ` („${x.betreff}“)` : ''}. Sie ist bei uns eingegangen; wir antworten so schnell wie möglich, meist innerhalb weniger Tage.\n\nSportliche Grüße\n${verein.name}`;
-      await smtp.sendMail({ from: absender, to: x.email, replyTo: verein.email || e.VEREIN_SMTP_ADRESSE, subject: `${art} eingegangen – ${verein.name}`, text });
+      await smtp.sendMail({ from: absender, to: x.email, replyTo: verein.email || ADRESSE, subject: `${art} eingegangen – ${verein.name}`, text });
       await smtp.sendMail({ from: absender, to: vorstandAdresse, subject: `Neu: ${art}${art === 'Anfrage' ? ` an ${x.an}` : ''}`, text: `Im Vereinsportal ist ein(e) neue(r) ${art} eingegangen. Bitte im Portal unter „Anträge & Anfragen“ bearbeiten.\n\n(Diese E-Mail enthält bewusst keine persönlichen Daten.)` });
       await d.ref.update({ bestaetigung: 'gesendet' });
       console.log(`Eingangsbestätigung gesendet: ${sammlung}/${d.id}`);
@@ -112,21 +129,28 @@ for (const d of (await db.collection('vertraege').get()).docs) {
 for (const d of offen.docs) {
   const m = d.data();
   try {
-    let anhang = m.anhang?.daten;
-    if (anhang?.startsWith('medien:')) anhang = (await db.doc(`medien/${anhang.slice(7)}`).get()).data()?.d;
+    // Anhänge: direkt (data:…), ausgelagert (medien:…) oder weitergeleitet aus dem Posteingang (postanhang:…)
+    const laden = async (x) => x?.startsWith('medien:') ? (await db.doc(`medien/${x.slice(7)}`).get()).data()?.d
+      : x?.startsWith('postanhang:') ? (await db.doc(`postanhaenge/${x.slice(11)}`).get()).data()?.d : x;
+    const anhaenge = [];
+    for (const a of [...(m.anhang ? [m.anhang] : []), ...(m.anhaenge ?? [])]) {
+      const daten = await laden(a.daten);
+      if (daten) anhaenge.push({ filename: a.name, path: daten });
+    }
     const einzeln = m.an.length === 1;
     await smtp.sendMail({
       from: absender,
-      to: einzeln ? m.an[0].email : e.VEREIN_SMTP_ADRESSE,
+      to: einzeln ? m.an[0].email : ADRESSE,
       bcc: einzeln ? undefined : m.an.map((x) => x.email),
-      replyTo: verein.email || e.VEREIN_SMTP_ADRESSE,
+      replyTo: verein.email || ADRESSE,
       subject: m.betreff,
       text: m.text,
-      attachments: anhang ? [{ filename: m.anhang.name, path: anhang }] : [],
+      ...(m.cc?.length ? { cc: m.cc.map((x) => x.email) } : {}),
+      attachments: anhaenge,
       // Antwort aus dem Postfach: richtig in den Verlauf beim Empfänger einordnen
       ...(m.inReplyTo ? { inReplyTo: m.inReplyTo, references: [m.referenzen, m.inReplyTo].filter(Boolean).join(' ') } : {}),
     });
-    if (m.posteingangId) await db.doc(`posteingang/${m.posteingangId}`).update({ beantwortet: new Date().toISOString().slice(0, 16) }).catch(() => {});
+    if (m.posteingangId) await db.doc(`posteingang/${m.posteingangId}`).update({ beantwortet: ortszeit() }).catch(() => {});
     await d.ref.update({ status: 'gesendet', gesendetAm: new Date().toISOString().slice(0, 16), fehler: admin.firestore.FieldValue.delete() });
     console.log(`gesendet: ${m.betreff} → ${m.an.length} Empfänger`);
   } catch (f) {
