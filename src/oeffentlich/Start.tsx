@@ -59,7 +59,7 @@ export function Start() {
         <div className="absolute inset-0 bg-[linear-gradient(100deg,color-mix(in_oklab,var(--primaer-dunkel)_96%,transparent)_0%,color-mix(in_oklab,var(--primaer-dunkel)_80%,transparent)_45%,color-mix(in_oklab,var(--primaer)_35%,transparent)_100%)]" />
         <div className="korn absolute inset-0 opacity-[.18] mix-blend-overlay" />
         <div className="pointer-events-none absolute -bottom-40 -left-40 h-[28rem] w-[28rem] rounded-full bg-akzent/25 blur-3xl" />
-        <div className="relative mx-auto grid min-h-[min(88vh,820px)] max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.2fr_1fr]">
+        <div className="relative mx-auto grid min-h-[min(62vh,560px)] max-w-7xl items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1.2fr_1fr]">
           <div>
             <div className="ein mb-6 flex items-center gap-4">
               <span className="relative rounded-[28px] bg-white p-2 shadow-2xl shadow-black/40 ring-4 ring-white/20"><Wappen verein={v} groesse={96} /></span>
@@ -128,7 +128,7 @@ export function Start() {
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4" data-einblenden="kinder">
           {teams.slice(0, 8).map((m) => (
             <Link key={m.id} to={`/mannschaften/${m.id}`} onPointerMove={lichtFolgen} className="licht schweben group overflow-hidden rounded-3xl bg-white ring-1 ring-slate-200">
-              <div className="relative aspect-[4/3] overflow-hidden">
+              <div className="relative aspect-[16/9] overflow-hidden">
                 <MannschaftsBild m={m} v={v} className="h-full w-full transition duration-700 group-hover:scale-105" />
                 <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-primaer shadow">{m.sportart}</span>
               </div>
