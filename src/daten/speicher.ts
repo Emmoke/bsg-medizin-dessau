@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 import type { Datenbestand, Eintrag, Sammlung, Verein } from './typen';
 import { beispielDaten } from './beispiel';
 import { CLOUD } from './modus';
-import { RECHTE_VERSION, rechteErgaenzen } from './rechte';
+import { RECHTE_VERSION, eigeneRollenSetzen, rechteErgaenzen } from './rechte';
 
 // Im Firebase-Betrieb ist der Browserspeicher nur ein Zwischenspeicher für schnelles Öffnen
 const SCHLUESSEL = CLOUD ? 'vereinsportal:cloud-zwischenspeicher' : 'vereinsportal:v1';
@@ -15,6 +15,7 @@ const hatSpeicher = typeof localStorage !== 'undefined';
 const hoerer = new Set<() => void>();
 let akteur = 'Gast';
 let stand: Datenbestand = laden();
+eigeneRollenSetzen(stand.verein.rollen);
 export let speicherFehler: string | null = null;
 
 function laden(): Datenbestand {
@@ -78,7 +79,7 @@ function speichern() {
   }
 }
 
-function melden() { hoerer.forEach((h) => h()); }
+function melden() { eigeneRollenSetzen(stand.verein.rollen); hoerer.forEach((h) => h()); }
 
 // Firebase-Haken (von cloud.ts gesetzt): Änderungen auf den Server schreiben, Seitenaufrufe zählen
 let haken: { schreiben: (alt: Datenbestand, neu: Datenbestand) => void; aufruf: (tag: string, pfad: string) => void } | null = null;

@@ -2,6 +2,7 @@
 // (z. B. Google Authenticator, Microsoft Authenticator, Aegis) und Sperrbildschirm, wenn die Pflicht gilt, die
 // aktuelle Sitzung aber ohne zweiten Faktor angemeldet wurde. Erzwungen wird die Pflicht in firestore.rules.
 import { useEffect, useState } from 'react';
+import { artVon } from '../daten/rechte';
 import QRCode from 'qrcode';
 import type { TotpSecret } from 'firebase/auth';
 import { ShieldCheck, Smartphone, KeyRound, LogOut } from 'lucide-react';
@@ -11,7 +12,7 @@ import { navigiere } from '../router';
 import type { Benutzer, Verein } from '../daten/typen';
 import { Eingabe, Feld, Karte, Knopf, Marke, bestaetigen, hinweis } from '../ui/bausteine';
 
-export const braucht2FA = (b: Benutzer) => b.rolle === 'admin' || b.rolle === 'vorstand';
+export const braucht2FA = (b: Benutzer) => ['admin', 'vorstand'].includes(artVon(b.rolle));
 
 export function ZweiFaktorKarte({ verein }: { verein: Verein }) {
   const [aktiv, setAktiv] = useState(zweiFaktorAktiv());

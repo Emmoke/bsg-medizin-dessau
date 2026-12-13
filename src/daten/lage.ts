@@ -1,7 +1,7 @@
 // Lagebild ohne KI: Was ist für diese Person gerade zu tun? Jeder Punkt führt per Klick direkt in den Bereich.
 // Berücksichtigt die Rechte der Rolle. Reine Funktion (testbar) – Grundlage für Übersicht und Assistent.
 import type { Benutzer, Datenbestand } from './typen';
-import type { Recht } from './rechte';
+import { artVon, type Recht } from './rechte';
 import { kuendigenBis, tageBis, vertragsStatus } from './vertraege';
 import { geburtstage } from './auswertung';
 import { summe } from './finanzen';
@@ -79,7 +79,7 @@ export function lagebild(d: Datenbestand, b: Benutzer, heute: string, darf: (r: 
   }
 
   // ---- Spielbetrieb und Inhalte ----
-  if (darf('spiele.verwalten') || b.rolle === 'trainer') {
+  if (darf('spiele.verwalten') || artVon(b.rolle) === 'trainer') {
     const ohne = d.spiele.filter((s) => s.status === 'geplant' && tag(s.datum) < heute && (darf('spiele.verwalten') || b.mannschaftIds.includes(s.mannschaftId)));
     add('hinweis', 'spiele', darf('spiele.verwalten') ? '/admin/spiele' : '/trainer/spiele', ohne.length, `${ohne.length} Spiel(e) ohne Ergebnis`);
   }
@@ -94,7 +94,7 @@ export function lagebild(d: Datenbestand, b: Benutzer, heute: string, darf: (r: 
   if (darf('verein.verwalten') && d.verein.veroeffentlicht !== true) add('hinweis', 'sicherheit', '/admin/webseite', 1, 'Webseite ist im Testbetrieb – Checkliste erledigen und veröffentlichen');
 
   // ---- Für alle Mitglieder ----
-  const ungelesen = d.mitteilungen.filter((m) => !m.gelesenVon.includes(b.id) && (m.an === 'alle' || (m.an === 'trainer' && ['trainer', 'vorstand', 'admin'].includes(b.rolle)) || (m.an === 'vorstand' && ['vorstand', 'admin'].includes(b.rolle)) || b.mannschaftIds.includes(m.an)));
+  const ungelesen = d.mitteilungen.filter((m) => !m.gelesenVon.includes(b.id) && (m.an === 'alle' || (m.an === 'trainer' && ['trainer', 'vorstand', 'admin'].includes(artVon(b.rolle))) || (m.an === 'vorstand' && ['vorstand', 'admin'].includes(artVon(b.rolle))) || b.mannschaftIds.includes(m.an)));
   add(ungelesen.some((m) => m.wichtig) ? 'wichtig' : 'hinweis', 'intern', '/intern/mitteilungen', ungelesen.length, `${ungelesen.length} ungelesene Mitteilung(en)`);
   if (b.spielerId) {
     const offen = d.spiele.filter((s) => s.status === 'geplant' && tag(s.datum) >= heute && d.spieler.some((x) => x.id === b.spielerId && x.mannschaftId === s.mannschaftId) && !s.zusagen[b.spielerId!]);

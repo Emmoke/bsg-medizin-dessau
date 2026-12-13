@@ -3,6 +3,7 @@
 // Versand: "programm" öffnet das eigene E-Mail-Programm (Empfänger in BCC), "automatisch" legt die Mails in den
 // Postausgang – der GitHub-Job werkzeuge/postausgang.mjs verschickt sie über das Vereinspostfach.
 import { useMemo, useState } from 'react';
+import { artVon } from '../daten/rechte';
 import { Send, Users, Mail, Cake, Receipt, History, FileText, Settings, Plus, Trash2, Copy, Info } from 'lucide-react';
 import { hinzufuegen, jetztIso, lesen, neueId, vereinAendern } from '../daten/speicher';
 import { datumKurz, geburtstage, uhrzeit } from '../daten/auswertung';
@@ -77,7 +78,7 @@ function useGruppen(d: SeitenProps['d']): Gruppe[] {
   return useMemo(() => {
     const mitglied = (m: SeitenProps['d']['mitglieder'][number]): Empfaengerin => ({ name: `${m.vorname} ${m.nachname}`, email: m.email ?? '', werte: { vorname: m.vorname, nachname: m.nachname } });
     const aktive = d.mitglieder.filter((m) => m.status !== 'ausgetreten' && m.email);
-    const benutzer = (filter: (r: string) => boolean) => d.benutzer.filter((b) => b.aktiv && filter(b.rolle)).map((b) => ({ name: `${b.vorname} ${b.nachname}`, email: b.email, werte: { vorname: b.vorname, nachname: b.nachname } }));
+    const benutzer = (filter: (r: string) => boolean) => d.benutzer.filter((b) => b.aktiv && filter(artVon(b.rolle))).map((b) => ({ name: `${b.vorname} ${b.nachname}`, email: b.email, werte: { vorname: b.vorname, nachname: b.nachname } }));
     const offen = ueberfaellig(d.finanzbelege).filter((b) => b.empfaenger.email);
     const g: Gruppe[] = [
       { id: 'alle', text: 'Alle Mitglieder', liste: aktive.map(mitglied) },

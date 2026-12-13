@@ -4,7 +4,7 @@ import { Bell, CalendarDays, FileText, Trophy, Check, X, HelpCircle, Download, S
 import { Link } from '../router';
 import { aktualisieren, hinzufuegen, jetztIso, neueId } from '../daten/speicher';
 import { eigenesPasswortSetzen, passwortPruefen } from '../daten/anmeldung';
-import { hatRecht, type Recht } from '../daten/rechte';
+import { artVon, hatRecht, type Recht } from '../daten/rechte';
 import { alsDatum, datumKurz, naechsteSpiele, paarung, tagIso, uhrzeit } from '../daten/auswertung';
 import { eur, kontostand, summe } from '../daten/finanzen';
 import { lagebild, naechsteKuendigung, type Bereich } from '../daten/lage';
@@ -17,8 +17,8 @@ import { ZweiFaktorKarte, braucht2FA } from './ZweiFaktor';
 
 export function darfDokument(s: Sichtbarkeit, b: Benutzer): boolean {
   if (s === 'oeffentlich' || s === 'mitglieder') return true;
-  if (s === 'trainer') return ['trainer', 'vorstand', 'admin'].includes(b.rolle);
-  return ['vorstand', 'admin'].includes(b.rolle);
+  if (s === 'trainer') return ['trainer', 'vorstand', 'admin'].includes(artVon(b.rolle));
+  return ['vorstand', 'admin'].includes(artVon(b.rolle));
 }
 
 function ZusageKnoepfe({ d, b, spielId }: { d: Datenbestand; b: Benutzer; spielId: string }) {
@@ -91,7 +91,7 @@ export function Uebersicht({ d, b }: SeitenProps) {
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <KachelLink zu="/intern/mitteilungen" titel="Ungelesene Mitteilungen" wert={ungelesen.length} unter={ungelesen[0]?.titel} icon={Bell} ton={ungelesen.length ? 'rot' : 'grau'} />
         <KachelLink zu="/intern/termine" titel="Nächste Termine" wert={termine.length} unter={termine[0] ? `${datumKurz(termine[0].beginn)}: ${termine[0].titel}` : undefined} icon={CalendarDays} ton="blau" />
-        <KachelLink zu={b.rolle === 'trainer' ? '/trainer/spiele' : '/spielbetrieb/spielplan'} titel="Meine Spiele" wert={meineSpiele.length} unter={meineSpiele[0] ? datumKurz(meineSpiele[0].datum) : 'keine angesetzt'} icon={Trophy} ton="gruen" />
+        <KachelLink zu={artVon(b.rolle) === 'trainer' ? '/trainer/spiele' : '/spielbetrieb/spielplan'} titel="Meine Spiele" wert={meineSpiele.length} unter={meineSpiele[0] ? datumKurz(meineSpiele[0].datum) : 'keine angesetzt'} icon={Trophy} ton="gruen" />
         <KachelLink zu="/intern/dokumente" titel="Dokumente für dich" wert={dokumente} unter="Satzung, Formulare, Pläne" icon={FileText} ton="lila" />
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
@@ -143,7 +143,7 @@ export function Mitteilungen({ d, b }: SeitenProps) {
   const darfSenden = hatRecht(b, 'mitteilungen.senden', d);
   const [neu, setNeu] = useState({ titel: '', text: '', an: 'alle', wichtig: false });
   const ziele = [{ wert: 'alle', text: 'Alle Mitglieder' }, { wert: 'trainer', text: 'Alle Trainer' }, { wert: 'vorstand', text: 'Vorstand' },
-    ...d.mannschaften.filter((m) => b.rolle !== 'trainer' || b.mannschaftIds.includes(m.id)).map((m) => ({ wert: m.id, text: `Team: ${m.name}` }))];
+    ...d.mannschaften.filter((m) => artVon(b.rolle) !== 'trainer' || b.mannschaftIds.includes(m.id)).map((m) => ({ wert: m.id, text: `Team: ${m.name}` }))];
   const senden = () => {
     if (!neu.titel.trim() || !neu.text.trim()) return hinweis('Titel und Text angeben', 'fehler');
     hinzufuegen('mitteilungen', { id: neueId('mt'), ...neu, datum: jetztIso(), autor: `${b.vorname} ${b.nachname}`, gelesenVon: [b.id] }, `Mitteilung gesendet: ${neu.titel}`);

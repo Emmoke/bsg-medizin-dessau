@@ -176,6 +176,13 @@ gut zum Ausprobieren und für Vorführungen. `?demo=aus` beendet ihn.
 Mitglied (Mitgliederbereich). Welche Rolle was darf, ist im Portal unter „Rechteverwaltung“ einstellbar und wird in
 `meta/verein.rechte` gespeichert – die Firestore-Regeln lesen genau diese Liste.
 
+**Eigene Rollen:** Unter „Rechteverwaltung“ → „Neue Rolle anlegen“ lassen sich weitere Rollen mit eigenem Namen anlegen
+(z. B. Kassenwart, Schriftführer, Jugendwart, Platzwart) – mit Suchfeld und Vorschlägen typischer Vereinsrollen samt
+passender Rechte. Jede eigene Rolle hat eigene Rechte und verhält sich zusätzlich wie eine Grundrolle („wie Vorstand“,
+„wie Trainer“, „wie Redakteur“ oder „wie Mitglied“) – das steuert Trainerbereich (eigene Mannschaften) und die
+Sichtbarkeit von Dokumenten. Eine eigene Rolle wird nie zum Administrator. Gespeichert in `meta/verein.rollen`
+(ID `r-…`); ändern darf sie nur, wer `rechte.verwalten` hat. Eine Rolle, die noch Benutzer hat, lässt sich nicht löschen.
+
 ## Bauteile (Dateien)
 
 ```

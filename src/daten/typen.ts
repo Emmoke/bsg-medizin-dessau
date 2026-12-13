@@ -1,5 +1,5 @@
 // Datenmodell des Vereinsportals. Alle Datumswerte als ISO-Text: Tag "YYYY-MM-DD", Zeitpunkt "YYYY-MM-DDTHH:mm".
-import type { Recht, Rolle } from './rechte';
+import type { EigeneRolle, Recht, Rolle } from './rechte';
 
 export interface Kontaktperson { id: string; name: string; amt: string; email?: string; telefon?: string; bild?: string }
 export interface Chronikeintrag { id: string; jahr: string; titel: string; text: string }
@@ -34,6 +34,8 @@ export interface Verein {
   namenKuerzen: boolean;
   /** Rollen → Rechte, im Adminbereich änderbar */
   rechte: Record<Rolle, Recht[]>;
+  /** Eigene Rollen (ID „r-…“ → Name, Grundrolle, Beschreibung), im Adminbereich anlegbar */
+  rollen?: Record<string, EigeneRolle>;
   kontaktEmpfaenger: string[];
   antragAktiv: boolean;
   kontaktAktiv: boolean;
