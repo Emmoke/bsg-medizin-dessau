@@ -5,6 +5,8 @@ import { aktualisieren, hinzufuegen, entfernen, neueId, speichereEintrag, verein
 import { bilanz, datumKurz, geburtstage, sortiereTabelle, slug, alterAm } from '../daten/auswertung';
 import { BildPlatzhalter, MannschaftsBild } from '../oeffentlich/SportSzene';
 import { excelHerunterladen } from '../daten/excel';
+import { mitgliederZuZeilen } from '../daten/mitgliederImport';
+import { MitgliederImport } from './MitgliederImport';
 import { jahresbetrag, summe } from '../daten/finanzen';
 import type { Beitrag, Chronikeintrag, Kategorie, Kontaktperson, Mannschaft, Mitglied, Spiel, Sportstaette, Tabelle, Tabellenzeile, Trainingszeit, Verein } from '../daten/typen';
 import { Auswahl, BildWahl, Dialog, Eingabe, Feld, Kachel, Karte, Knopf, Kopf, Leer, Marke, Reiter, Schalter, Textbereich, bestaetigen, hinweis } from '../ui/bausteine';
@@ -332,7 +334,7 @@ function TabellenEditor({ t, d, onClose }: { t: Tabelle; d: SeitenProps['d']; on
 }
 
 // ---------------- Mitglieder ----------------
-export function MitgliederVerwaltung({ d }: SeitenProps) {
+export function MitgliederVerwaltung({ d, b }: SeitenProps) {
   const [suche, setSuche] = useState('');
   const [status, setStatus] = useState<'alle' | Mitglied['status']>('aktiv');
   const [offen, setOffen] = useState<Mitglied | null>(null);
@@ -346,8 +348,7 @@ export function MitgliederVerwaltung({ d }: SeitenProps) {
   const excel = () => {
     const bt = (m: Mitglied) => d.verein.beitraege.find((x) => x.id === m.beitragId);
     excelHerunterladen(`mitglieder-${new Date().toISOString().slice(0, 10)}`, [
-      { name: 'Mitglieder', zeilen: [['Nachname', 'Vorname', 'Geburtsdatum', 'Alter', 'E-Mail', 'Telefon', 'Straße', 'PLZ', 'Ort', 'Eintritt', 'Abteilung', 'Beitrag', 'Status', 'Geburtstagsgruß'],
-        ...liste.map((m) => [m.nachname, m.vorname, m.geburtsdatum, m.geburtsdatum ? alterAm(m.geburtsdatum, new Date()) : '', m.email, m.telefon, m.strasse, m.plz, m.ort, m.eintritt, m.abteilung, bt(m)?.name, m.status, m.geburtstagZeigen ? 'ja' : 'nein'])] },
+      { name: 'Mitglieder', zeilen: mitgliederZuZeilen(liste, d.verein.beitraege) },
       { name: 'Beiträge', zeilen: [['Nachname', 'Vorname', 'Beitragsart', 'Betrag', 'Intervall', 'Jahresbeitrag (€)', 'Offene Rechnungen (€)'],
         ...liste.filter((m) => m.status !== 'ausgetreten').map((m) => { const b = bt(m); return [m.nachname, m.vorname, b?.name, b?.betrag, b?.intervall, b ? jahresbetrag(b) : '', offenJe(m)]; })] },
       { name: 'Beitragsordnung', zeilen: [['Beitragsart', 'Betrag (€)', 'Intervall', 'Jahresbetrag (€)', 'Mitglieder'], ...d.verein.beitraege.map((b) => [b.name, b.betrag, b.intervall, jahresbetrag(b), aktiv.filter((m) => m.beitragId === b.id).length])] },
@@ -364,7 +365,7 @@ export function MitgliederVerwaltung({ d }: SeitenProps) {
   return (
     <>
       <Kopf titel="Mitgliederverwaltung" beschreibung="Mitgliederliste mit Abteilung, Beitrag und Status. Neue Mitglieder entstehen auch aus angenommenen Online-Anträgen."
-        aktionen={<><Knopf onClick={excel}><Download className="h-4 w-4" />Excel-Export</Knopf><Knopf art="leise" onClick={exportieren}>CSV</Knopf><Knopf art="primaer" onClick={() => setOffen({ id: neueId('m'), vorname: '', nachname: '', eintritt: new Date().toISOString().slice(0, 10), abteilung: '', status: 'aktiv', geburtstagZeigen: false })}><Plus className="h-4 w-4" />Mitglied</Knopf></>} />
+        aktionen={<><Knopf onClick={excel}><Download className="h-4 w-4" />Excel-Export</Knopf><MitgliederImport d={d} b={b} /><Knopf art="leise" onClick={exportieren}>CSV</Knopf><Knopf art="primaer" onClick={() => setOffen({ id: neueId('m'), vorname: '', nachname: '', eintritt: new Date().toISOString().slice(0, 10), abteilung: '', status: 'aktiv', geburtstagZeigen: false })}><Plus className="h-4 w-4" />Mitglied</Knopf></>} />
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Kachel titel="Mitglieder" wert={aktiv.length} unter={`${d.mitglieder.filter((m) => m.status === 'passiv').length} passiv`} />
         <Kachel titel="Davon unter 18" wert={jugend} ton="gruen" />
