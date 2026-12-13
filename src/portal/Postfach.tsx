@@ -22,9 +22,22 @@ const LEER: Entwurf = { an: '', cc: '', betreff: '', text: '', anhaenge: [], art
 const MAX_DATEI = 750 * 1024;
 
 /** Voreinstellungen gängiger Anbieter (Port 465 = SSL, 587 = STARTTLS) */
-export const ANBIETER: { id: string; name: string; smtp: string; smtpPort: number; imap: string; hinweis: string }[] = [
-  { id: 'ionos', name: 'IONOS (1&1)', smtp: 'smtp.ionos.de', smtpPort: 465, imap: 'imap.ionos.de', hinweis: 'Es muss ein echtes E-Mail-Postfach sein (im IONOS-Kundenkonto unter E-Mail → Postfach anlegen), eine reine Weiterleitung reicht nicht. Passwort = Passwort des Postfachs.' },
-  { id: 'gmail', name: 'Gmail / Google Workspace', smtp: 'smtp.gmail.com', smtpPort: 465, imap: 'imap.gmail.com', hinweis: 'Im Google-Konto die Bestätigung in zwei Schritten einschalten und unter „App-Passwörter“ ein Passwort für „Vereinsportal“ erzeugen – dieses hier eintragen, nicht das normale Passwort.' },
+export const ANBIETER: { id: string; name: string; smtp: string; smtpPort: number; imap: string; hinweis: string; schritte?: { text: string; link?: string }[] }[] = [
+  { id: 'ionos', name: 'IONOS (1&1)', smtp: 'smtp.ionos.de', smtpPort: 465, imap: 'imap.ionos.de',
+    hinweis: 'Es muss ein echtes E-Mail-Postfach sein – eine reine Weiterleitung (z. B. an Gmail) hat kein Passwort und funktioniert nicht.',
+    schritte: [
+      { text: 'Im IONOS-Kundenkonto die E-Mail-Übersicht öffnen', link: 'https://mein.ionos.de/email-overview' },
+      { text: 'Steht bei der Adresse „Typ: Weiterleitung“, über „Weitere E-Mail-Adresse anlegen“ ein Postfach anlegen (z. B. postfach@…) und ein Passwort vergeben. Steht dort ein Preis, vorher im Vorstand klären.' },
+      { text: 'Hier die Adresse des Postfachs und sein Passwort eintragen und speichern.' },
+    ] },
+  { id: 'gmail', name: 'Gmail (kostenloses Google-Konto)', smtp: 'smtp.gmail.com', smtpPort: 465, imap: 'imap.gmail.com',
+    hinweis: 'Kostenlos – bitte nichts bei „Google Workspace“ buchen. Eingetragen wird ein App-Passwort (16 Buchstaben), nicht das normale Passwort.',
+    schritte: [
+      { text: 'Ein privates Browserfenster öffnen (Strg + Umschalt + N) und mit dem Vereins-Gmail-Konto anmelden – nicht mit einem anderen Konto.', link: 'https://mail.google.com' },
+      { text: 'Bestätigung in zwei Schritten einschalten (falls noch aus).', link: 'https://myaccount.google.com/signinoptions/twosv' },
+      { text: 'App-Passwort erstellen: Name „Vereinsportal“ → Erstellen → die 16 Buchstaben kopieren.', link: 'https://myaccount.google.com/apppasswords' },
+      { text: 'Hier die Gmail-Adresse und das App-Passwort eintragen und speichern.' },
+    ] },
   { id: 'strato', name: 'Strato', smtp: 'smtp.strato.de', smtpPort: 465, imap: 'imap.strato.de', hinweis: 'Passwort des Postfachs bei Strato.' },
   { id: 'gmx', name: 'GMX', smtp: 'mail.gmx.net', smtpPort: 465, imap: 'imap.gmx.net', hinweis: 'In den GMX-Einstellungen unter „POP3/IMAP Abruf“ den Zugriff per IMAP erlauben.' },
   { id: 'webde', name: 'WEB.DE', smtp: 'smtp.web.de', smtpPort: 587, imap: 'imap.web.de', hinweis: 'In den WEB.DE-Einstellungen unter „POP3/IMAP Abruf“ den Zugriff per IMAP erlauben.' },
@@ -51,6 +64,15 @@ function zitat(m: PosteingangMail): string {
   return `\n\n\nAm ${lang(m.datum)} schrieb ${m.von || m.vonAdresse}:\n` + m.text.split('\n').map((z) => `> ${z}`).join('\n');
 }
 
+/** Technische Fehlermeldung des Mailservers in verständliche Worte übersetzen */
+export function fehlerErklaeren(f?: string): string | undefined {
+  if (!f) return undefined;
+  if (/535|auth|credentials|login|Command failed|AUTHENTICATIONFAILED/i.test(f)) return `Anmeldung abgelehnt – Adresse oder Passwort stimmt nicht, oder die Adresse ist nur eine Weiterleitung ohne eigenes Postfach. Bei Gmail muss ein App-Passwort eingetragen sein. (${f})`;
+  if (/ENOTFOUND|getaddrinfo/i.test(f)) return `Server nicht gefunden – bitte Server-Namen prüfen. (${f})`;
+  if (/timeout|ETIMEDOUT|ECONNREFUSED/i.test(f)) return `Server antwortet nicht – bitte Server und Port prüfen. (${f})`;
+  return f;
+}
+
 /** Anzahl ungelesener E-Mails (für Menü und Schnellleiste) */
 export const ungelesenePost = (d: { posteingang: PosteingangMail[] }) => d.posteingang.filter((m) => !m.gelesen).length;
 
@@ -74,7 +96,7 @@ export function Postfach(p: SeitenProps) {
       </>} aktionen={<Knopf art="primaer" onClick={() => schreiben({})}><PenSquare className="h-4 w-4" /> Neue E-Mail</Knopf>} />
       {CLOUD && (status?.fehler || status?.versand?.fehler) && (
         <div className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">
-          <strong>Verbindung zum Postfach klappt nicht:</strong> {status.fehler || status.versand?.fehler}
+          <strong>Verbindung zum Postfach klappt nicht:</strong> {fehlerErklaeren(status.fehler || status.versand?.fehler)}
           {darfVerbindung && <> – bitte im Reiter <button className="font-semibold underline" onClick={() => setAnsicht('verbindung')}>Verbindung</button> Adresse und Passwort prüfen.</>}
         </div>
       )}
@@ -411,7 +433,16 @@ function Verbindung({ d, status }: SeitenProps & { status: PostfachStatus | null
       <Karte titel={<span className="flex items-center gap-2"><Plug className="h-4 w-4" /> Verbindung zum Vereinspostfach</span>}>
         <div className="space-y-4">
           <Feld label="Anbieter"><Auswahl value={k.anbieter} onChange={(x) => anbieterWaehlen(x.target.value)} optionen={ANBIETER.map((a) => ({ wert: a.id, text: a.name }))} /></Feld>
-          <p className="rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">{anbieter.hinweis}</p>
+          <div className="rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
+            <p>{anbieter.hinweis}</p>
+            {anbieter.schritte && (
+              <ol className="mt-2 list-decimal space-y-1 pl-4">
+                {anbieter.schritte.map((x, i) => (
+                  <li key={i}>{x.text}{x.link && <> – <a href={x.link} target="_blank" rel="noopener noreferrer" className="font-semibold text-primaer underline">öffnen</a></>}</li>
+                ))}
+              </ol>
+            )}
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Feld label="E-Mail-Adresse des Postfachs"><Eingabe type="email" autoComplete="off" value={k.adresse} onChange={(x) => setK({ ...k, adresse: x.target.value })} placeholder="vorstand@bsg-medizin-dessau.de" /></Feld>
             <Feld label="Absendername"><Eingabe value={k.name ?? ''} onChange={(x) => setK({ ...k, name: x.target.value })} placeholder={d.verein.name} /></Feld>
@@ -444,7 +475,7 @@ function Verbindung({ d, status }: SeitenProps & { status: PostfachStatus | null
                 {zeile('Abholen (IMAP)', status?.letzterAbruf, status?.fehler)}
                 {zeile('Senden (SMTP)', status?.versand?.zuletzt, status?.versand?.fehler)}
               </div>
-              {(status?.fehler || status?.versand?.fehler) && <p className="mt-2 rounded-lg bg-rose-50 p-2 text-xs text-rose-800">{status.fehler || status.versand?.fehler}</p>}
+              {(status?.fehler || status?.versand?.fehler) && <p className="mt-2 rounded-lg bg-rose-50 p-2 text-xs text-rose-800">{fehlerErklaeren(status.fehler || status.versand?.fehler)}</p>}
               <p className="mt-3 text-xs text-slate-500">Der Abruf-Dienst läuft alle 10 Minuten. Nach dem Speichern zeigt der Status spätestens dann, ob die Anmeldung geklappt hat.</p>
             </>
           )}
