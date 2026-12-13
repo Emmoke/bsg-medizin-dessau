@@ -43,12 +43,12 @@ function MannschaftKarte({ m, d }: { m: Mannschaft; d: Datenbestand }) {
   const naechstes = naechsteSpiele(spieleM, new Date(), 1)[0];
   return (
     <Link to={`/mannschaften/${m.id}`} className="schweben group overflow-hidden rounded-2xl border border-slate-200 bg-white">
-      <div className="relative aspect-[2/1] overflow-hidden">
+      <div className="relative aspect-[16/8] overflow-hidden">
         <MannschaftsBild m={m} v={d.verein} className="h-full w-full transition duration-500 group-hover:scale-105" />
         <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-primaer">{m.sportart}</span>
       </div>
-      <div className="p-3">
-        <h3 className="text-base font-extrabold leading-snug group-hover:text-primaer">{m.name}</h3>
+      <div className="p-5">
+        <h3 className="text-lg font-extrabold group-hover:text-primaer">{m.name}</h3>
         <p className="text-sm text-slate-500">{m.liga ?? 'Trainingsgruppe'}</p>
         {f.length > 0 && <div className="mt-3 flex gap-1">{f.map((a, i) => <AusgangPunkt key={i} a={a} />)}</div>}
         {naechstes && <p className="mt-3 text-xs text-slate-600"><span className="font-semibold">Nächstes Spiel:</span> {naechstes.heimspiel ? 'vs.' : '@'} {naechstes.gegner}</p>}
