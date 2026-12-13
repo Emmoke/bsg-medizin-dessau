@@ -24,7 +24,7 @@ test('Namen und Reihenfolge: Grundrollen zuerst, eigene nach Position', () => {
   assert.equal(rollenName('r-kassenwart', eigene), 'Kassenwart');
   assert.equal(rollenName('vorstand', eigene), 'Vorstand');
   const ids = alleRollen(eigene).map((r) => r.id);
-  assert.deepEqual(ids.slice(0, 5), ['admin', 'vorstand', 'trainer', 'redakteur', 'mitglied']);
+  assert.deepEqual(ids.slice(0, 6), ['admin', 'vorstand', 'buchhaltung', 'trainer', 'redakteur', 'mitglied']);
   assert.ok(ids.indexOf('r-jugendwart') < ids.indexOf('r-kassenwart'));
   // gemeldete Rollen gelten auch ohne Parameter
   eigeneRollenSetzen(eigene);
@@ -58,4 +58,18 @@ test('Rechte: eigene Rolle hat genau ihre Rechte, gelöschte Rolle nichts', () =
   assert.equal(hatRecht(nutzer('r-kassenwart'), 'benutzer.verwalten', { verein }), false);
   assert.equal(hatRecht(nutzer('r-geloescht'), 'intern.zugang', { verein }), false);
   assert.equal(hatRecht(nutzer('admin'), 'benutzer.verwalten', { verein }), true);
+});
+
+test('Buchhaltung und Kassenwart: feste Grundrolle, Konto-Verknüpfung gilt auch bei eigener Rolle', () => {
+  assert.equal(artVon('buchhaltung', eigene), 'buchhaltung');
+  const verein = { rechte: { 'r-kassenwart': ['intern.zugang'] }, finanzen: { kassenwartId: 'u' } } as never;
+  // verknüpftes Kassenwart-Konto mit eigener Rolle bekommt trotzdem die Kassenrechte
+  assert.equal(hatRecht(nutzer('r-kassenwart'), 'finanzen.verwalten', { verein }), true);
+  assert.equal(hatRecht(nutzer('r-kassenwart'), 'mitglieder.verwalten', { verein }), false);
+});
+
+test('Kassenwart-Verknüpfung ändert eigene Rollen nicht (die Regeln würden das ablehnen)', async () => {
+  const { kassenwartWechsel } = await import('../src/daten/kassenwart.ts');
+  const w = kassenwartWechsel([nutzer('r-kassenwart')], undefined, 'u');
+  assert.equal(w.benutzer.length, 0);
 });

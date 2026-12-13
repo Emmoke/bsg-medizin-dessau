@@ -1,13 +1,13 @@
 // Rollen- und Rechtekonzept. Die Standardverteilung ist im Adminbereich unter "Rechte" änderbar.
 import type { Benutzer, Datenbestand } from './typen';
 
-/** Die fünf festen Grundrollen. Eigene Rollen (z. B. Kassenwart) bauen auf einer Grundrolle auf („Art“). */
-export type Grundrolle = 'admin' | 'vorstand' | 'trainer' | 'redakteur' | 'mitglied';
+/** Die festen Grundrollen. Eigene Rollen (z. B. Kassenwart) bauen auf einer Grundrolle auf („Art“). */
+export type Grundrolle = 'admin' | 'vorstand' | 'buchhaltung' | 'trainer' | 'redakteur' | 'mitglied';
 /** Rolle eines Benutzers: eine Grundrolle oder die ID einer eigenen Rolle („r-…“) */
 export type Rolle = string;
 /** Grundrollen, auf denen eigene Rollen aufbauen dürfen – nie „admin“ (Sicherheit) */
-export type RollenArt = Exclude<Grundrolle, 'admin'>;
-export const GRUNDROLLEN: Grundrolle[] = ['admin', 'vorstand', 'trainer', 'redakteur', 'mitglied'];
+export type RollenArt = Exclude<Grundrolle, 'admin' | 'buchhaltung'>;
+export const GRUNDROLLEN: Grundrolle[] = ['admin', 'vorstand', 'buchhaltung', 'trainer', 'redakteur', 'mitglied'];
 
 /** Eigene Rolle, im Adminbereich unter „Rechteverwaltung“ angelegt (meta/verein.rollen) */
 export interface EigeneRolle { name: string; beschreibung?: string; art: RollenArt; bereich?: string; pos?: number }
@@ -15,6 +15,7 @@ export interface EigeneRolle { name: string; beschreibung?: string; art: RollenA
 export const ROLLEN: { id: Grundrolle; name: string; beschreibung: string }[] = [
   { id: 'admin', name: 'Administrator', beschreibung: 'Alles, inkl. Benutzer, Rechte und Datensicherung' },
   { id: 'vorstand', name: 'Vorstand', beschreibung: 'Vereinsverwaltung, Mitglieder, Anträge, Sponsoren' },
+  { id: 'buchhaltung', name: 'Buchhaltung', beschreibung: 'Kasse, Rechnungen und Spendenbescheinigungen' },
   { id: 'trainer', name: 'Trainer', beschreibung: 'Eigene Mannschaften: Kader, Training, Spieltage, Berichte' },
   { id: 'redakteur', name: 'Redakteur', beschreibung: 'News, Termine, Galerie' },
   { id: 'mitglied', name: 'Mitglied', beschreibung: 'Mitgliederbereich: Dokumente, Termine, Mitteilungen' },
@@ -55,6 +56,7 @@ export const STANDARD_RECHTE: Record<Grundrolle, Recht[]> = {
   vorstand: ['intern.zugang', 'trainer.zugang', 'admin.zugang', 'news.verwalten', 'termine.verwalten', 'medien.verwalten', 'mannschaften.verwalten',
     'spiele.verwalten', 'sponsoren.verwalten', 'verein.verwalten', 'mitglieder.verwalten', 'formulare.verwalten', 'dokumente.verwalten',
     'mitteilungen.senden', 'statistik.sehen', 'email.senden', 'finanzen.verwalten', 'werbung.erstellen', 'shop.verwalten', 'vertraege.verwalten', 'aufgaben.verwalten', 'assistent.nutzen'],
+  buchhaltung: ['intern.zugang', 'finanzen.verwalten'],
   trainer: ['intern.zugang', 'trainer.zugang', 'mitteilungen.senden'],
   redakteur: ['intern.zugang', 'admin.zugang', 'news.verwalten', 'termine.verwalten', 'medien.verwalten', 'werbung.erstellen'],
   mitglied: ['intern.zugang'],
@@ -67,6 +69,8 @@ export function hatRecht(benutzer: Benutzer | null | undefined, recht: Recht, da
   if (!benutzer || !benutzer.aktiv) return false;
   // Admins dürfen immer alles (wie in firestore.rules)
   if (benutzer.rolle === 'admin') return true;
+  // Verknüpftes Kassenwart-Konto: Kassenrechte, auch bevor die Rollenmatrix geschrieben ist
+  if (benutzer.id && daten.verein.finanzen?.kassenwartId === benutzer.id && (recht === 'intern.zugang' || recht === 'finanzen.verwalten')) return true;
   if (FESTE_RECHTE[benutzer.rolle as Grundrolle]?.includes(recht)) return true;
   return (daten.verein.rechte[benutzer.rolle] ?? STANDARD_RECHTE[benutzer.rolle as Grundrolle] ?? []).includes(recht);
 }
@@ -177,5 +181,7 @@ export function rechteErgaenzen(rechte: Record<Rolle, Recht[]>, version = 1): Re
     for (const recht of NEU_IN[v] ?? [])
       for (const rolle of Object.keys(STANDARD_RECHTE) as Grundrolle[])
         if (STANDARD_RECHTE[rolle].includes(recht) && !(neu[rolle] ?? []).includes(recht)) neu[rolle] = [...(neu[rolle] ?? []), recht];
+  for (const rolle of Object.keys(STANDARD_RECHTE) as Grundrolle[])
+    if (!neu[rolle]) neu[rolle] = [...STANDARD_RECHTE[rolle]];
   return neu;
 }

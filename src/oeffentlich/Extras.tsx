@@ -57,12 +57,12 @@ export function NewsListeKompakt({ news }: { news: News[] }) {
   return (
     <div className="space-y-4">
       {news.map((n) => (
-        <article key={n.id} className="group flex gap-4 rounded-2xl bg-white p-4 ring-1 ring-slate-200 transition hover:ring-primaer/40 sm:p-5">
-          {n.bild && <Link to={`/news/${n.id}`} className="hidden shrink-0 overflow-hidden rounded-xl sm:block"><img src={n.bild} alt="" loading="lazy" className="h-28 w-44 object-cover transition duration-500 group-hover:scale-105" /></Link>}
+        <article key={n.id} className="group flex gap-3 rounded-xl bg-white p-3 ring-1 ring-slate-200 transition hover:ring-primaer/40">
+          {n.bild && !n.bild.includes('/fotos/') && <Link to={`/news/${n.id}`} className="hidden shrink-0 overflow-hidden rounded-lg sm:block"><img src={n.bild} alt="" loading="lazy" className="h-16 w-24 object-cover" /></Link>}
           <div className="min-w-0">
-            <h3 className="text-lg font-extrabold uppercase leading-snug tracking-tight text-slate-900"><Link to={`/news/${n.id}`} className="hover:text-primaer">{n.titel}</Link></h3>
+            <h3 className="text-base font-extrabold uppercase leading-snug tracking-tight text-slate-900"><Link to={`/news/${n.id}`} className="hover:text-primaer">{n.titel}</Link></h3>
             <p className="mt-0.5 text-xs text-slate-500">— {datumKurz(n.datum).slice(4)}, {n.autor}</p>
-            <p className="mt-2 text-sm text-slate-700">{n.anriss.length > 220 ? n.anriss.slice(0, 220) + ' …' : n.anriss} <Link to={`/news/${n.id}`} className="font-semibold text-primaer hover:underline">[mehr]</Link></p>
+            <p className="mt-1 line-clamp-2 text-base text-slate-800">{n.anriss.length > 220 ? n.anriss.slice(0, 220) + ' …' : n.anriss} <Link to={`/news/${n.id}`} className="font-semibold text-primaer hover:underline">[mehr]</Link></p>
           </div>
         </article>
       ))}

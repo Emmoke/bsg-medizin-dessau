@@ -1,5 +1,5 @@
 // Portal für angemeldete Benutzer: ein Verwaltungsportal mit Mitglieder-, Trainer- und Adminbereich – je nach Rolle und Rechten.
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   LayoutDashboard, Bell, CalendarDays, FileText, UserCircle, Users, ClipboardCheck, Trophy, Camera, Newspaper, Images, Handshake, Building2,
   Shield, ListChecks, Inbox, FolderOpen, UserCog, KeyRound, DatabaseBackup, History, LogOut, Menu, X, ExternalLink, AlertTriangle, IdCard, Swords, Globe, BookOpen, Wallet, Mail, Megaphone, BarChart3, BadgeCheck, ShieldCheck, ShoppingBag, ListTodo, FileSignature,
@@ -28,6 +28,13 @@ import { Logo } from './Logo';
 import { Datenschutz } from './Datenschutz';
 import { ShopVerwaltung } from './ShopVerwaltung';
 import { ZweiFaktorSperre, useZweiFaktorSperre } from './ZweiFaktor';
+import { CircleHelp } from 'lucide-react';
+import { HilfeSeite, HilfeHinweis } from '../oeffentlich/HilfeSeite';
+import { Schnellleiste } from './Schnellleiste';
+import { Suchfeld } from '../ui/Suche';
+import { FUNKTIONEN, indexBauen, OEFFENTLICHE_SEITEN } from '../daten/suchindex';
+import { HILFE, hilfeSichtbar } from '../daten/hilfe';
+import { darfDokument } from './Intern';
 
 export interface SeitenProps { d: Datenbestand; b: Benutzer }
 interface Eintrag { pfad: string; text: string; icon: typeof Bell; recht: Recht; seite: (p: SeitenProps) => React.ReactNode; zahl?: (d: Datenbestand, b: Benutzer) => number }
@@ -50,6 +57,7 @@ const BEREICHE: { titel: string; eintraege: Eintrag[] }[] = [
   ] },
   { titel: 'Verwaltung', eintraege: [
     { pfad: '/admin', text: 'Dashboard', icon: LayoutDashboard, recht: 'admin.zugang', seite: (p) => <Dashboard {...p} /> },
+    { pfad: '/admin/hilfe', text: 'Hilfe', icon: CircleHelp, recht: 'admin.zugang', seite: (p) => <HilfeSeite ziel="verwaltung" darf={(r) => hatRecht(p.b, r, p.d)} /> },
     { pfad: '/admin/aufgaben', text: 'Aufgaben', icon: ListTodo, recht: 'aufgaben.verwalten', seite: (p) => <AufgabenSeite {...p} />,
       zahl: (d, b) => d.aufgaben.filter((a) => !a.erledigt && (a.zustaendigId === b.id || !a.zustaendigId) && !!a.faellig && a.faellig <= new Date().toISOString().slice(0, 10)).length },
     { pfad: '/admin/vertraege', text: 'Verträge', icon: FileSignature, recht: 'vertraege.verwalten', seite: (p) => <VertraegeSeite {...p} /> },
@@ -106,7 +114,22 @@ export function Portal({ pfad }: { pfad: string }) {
   }, []);
   const laedt = useAnmeldungLaedt();
   const ohneProfil = useKontoOhneProfil();
-  const sperre = useZweiFaktorSperre(b, d.verein);
+  const adminHatFaktor = d.benutzer.some((u) => u.aktiv && u.rolle === 'admin' && !!u.zweiFaktorEingerichtet);
+  const sperre = useZweiFaktorSperre(b, d.verein, adminHatFaktor);
+  const sucheQuelle = useMemo(() => {
+    if (!b) return [];
+    return indexBauen({
+      seiten: OEFFENTLICHE_SEITEN,
+      mannschaften: d.mannschaften,
+      news: d.news.filter((n) => n.status === 'veroeffentlicht' || hatRecht(b, 'news.verwalten', d)),
+      termine: d.termine.filter((t) => t.oeffentlich || hatRecht(b, 'termine.verwalten', d)),
+      dokumente: d.dokumente.filter((x) => darfDokument(x.sichtbar, b)),
+      dokumentPfad: hatRecht(b, 'dokumente.verwalten', d) ? '/admin/dokumente' : '/intern/dokumente',
+      hilfe: HILFE.filter((h) => hilfeSichtbar(h, 'verwaltung', (r) => hatRecht(b, r, d))),
+      funktionen: FUNKTIONEN.filter((f) => hatRecht(b, f.recht, d)),
+      mitglieder: hatRecht(b, 'mitglieder.verwalten', d) ? d.mitglieder : null,
+    });
+  }, [d, b]);
   useEffect(() => { if (!b && !laedt && !ohneProfil) navigiere('/login', true); }, [b, laedt, ohneProfil]);
   useEffect(() => { document.title = `Portal | ${d.verein.kurzname}`; }, [d.verein.kurzname]);
   if (ohneProfil) return (
@@ -175,7 +198,9 @@ export function Portal({ pfad }: { pfad: string }) {
         <span className="font-bold">{eintrag?.text ?? 'Portal'}</span>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <main className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8 lg:py-6">
+        {pfad.startsWith('/admin') ? <Schnellleiste d={d} b={b} quelle={sucheQuelle} /> : <div className="mb-4 flex justify-end"><Suchfeld quelle={sucheQuelle} beschriftung="Portal durchsuchen" /></div>}
+        <HilfeHinweis pfad={pfad} verwaltung={pfad.startsWith('/admin')} />
         {!CLOUD && d.benutzer.some((x) => x.email.endsWith('@verein.de')) && (
           <p className="mb-5 flex items-center gap-2 rounded-xl bg-amber-50 px-4 py-2.5 text-sm text-amber-900 ring-1 ring-amber-200"><AlertTriangle className="h-4 w-4 shrink-0" />Demo-Modus mit Beispieldaten. Vor dem Livegang Demo-Benutzer löschen/ändern und Daten anpassen.</p>
         )}

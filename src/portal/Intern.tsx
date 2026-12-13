@@ -266,7 +266,7 @@ export function Profil({ d, b }: SeitenProps) {
             }}>{loeschantrag ? 'Antrag gestellt' : 'Löschung beantragen'}</Knopf>
           </div>
         </Karte>
-        {braucht2FA(b) && <ZweiFaktorKarte verein={d.verein} />}
+        <ZweiFaktorKarte verein={d.verein} />
       </div>
     </>
   );
