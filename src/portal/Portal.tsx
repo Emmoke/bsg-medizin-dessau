@@ -1,7 +1,7 @@
 // Portal für angemeldete Benutzer: ein Verwaltungsportal mit Mitglieder-, Trainer- und Adminbereich – je nach Rolle und Rechten.
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  LayoutDashboard, Bell, CalendarDays, FileText, UserCircle, Users, ClipboardCheck, Trophy, Camera, Newspaper, Images, Handshake, Building2,
+  LayoutDashboard, ChevronDown, Bell, CalendarDays, FileText, UserCircle, Users, ClipboardCheck, Trophy, Camera, Newspaper, Images, Handshake, Building2,
   Shield, ListChecks, Inbox, FolderOpen, UserCog, KeyRound, DatabaseBackup, History, LogOut, Menu, X, ExternalLink, AlertTriangle, IdCard, Swords, Globe, BookOpen, Wallet, Mail, Megaphone, BarChart3, BadgeCheck, ShieldCheck, ShoppingBag, ListTodo, FileSignature,
 } from 'lucide-react';
 import { AufgabenSeite, VertraegeSeite } from './Organisation';
@@ -103,6 +103,13 @@ export function Portal({ pfad }: { pfad: string }) {
   const d = useDaten();
   const b = useBenutzer();
   const [offen, setOffen] = useState(false);
+  // Zugeklappte Menübereiche merken (nur in diesem Browser)
+  const [zu, setZu] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('portal:menue-zu') ?? '[]'); } catch { return []; } });
+  const umschalten = (titel: string) => setZu((alt) => {
+    const neu = alt.includes(titel) ? alt.filter((t) => t !== titel) : [...alt, titel];
+    try { localStorage.setItem('portal:menue-zu', JSON.stringify(neu)); } catch { /* egal */ }
+    return neu;
+  });
   const aktuellerPfad = usePfad();
   useEffect(() => setOffen(false), [aktuellerPfad]);
   // Sicherheit: nach 30 Minuten ohne Aktivität automatisch abmelden
@@ -146,32 +153,47 @@ export function Portal({ pfad }: { pfad: string }) {
   if (b && sperre) return <ZweiFaktorSperre verein={d.verein} />;
   if (!b) return laedt ?<div className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-500"><span className="animate-pulse">Vereinsportal wird geladen …</span></div> : null;
 
-  const bereiche = BEREICHE.map((g) => ({ ...g, eintraege: g.eintraege.filter((e) => hatRecht(b, e.recht, d)) })).filter((g) => g.eintraege.length);
+  const sichtbar = BEREICHE.map((g) => ({ ...g, eintraege: g.eintraege.filter((e) => hatRecht(b, e.recht, d)) })).filter((g) => g.eintraege.length);
+  // Wer die Verwaltung nutzt, sieht sie im Menü ganz oben
+  const bereiche = [...sichtbar.filter((g) => g.titel === 'Verwaltung'), ...sichtbar.filter((g) => g.titel !== 'Verwaltung')];
   const alle = BEREICHE.flatMap((g) => g.eintraege);
   const eintrag = alle.find((e) => e.pfad === pfad);
   const erlaubt = eintrag && hatRecht(b, eintrag.recht, d);
 
   const Navigation = (
-    <nav className="space-y-6" aria-label="Portal">
-      {bereiche.map((g) => (
-        <div key={g.titel}>
-          <p className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">{g.titel}</p>
-          <ul className="space-y-0.5">
-            {g.eintraege.map((e) => {
-              const aktiv = e.pfad === pfad;
-              const zahl = e.zahl?.(d, b) ?? 0;
-              return (
-                <li key={e.pfad}>
-                  <Link to={e.pfad} className={`flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] font-medium transition ${aktiv ? 'bg-primaer text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100'}`}>
-                    <e.icon className="h-[18px] w-[18px] shrink-0" />{e.text}
-                    {zahl > 0 && <span className={`ml-auto rounded-full px-1.5 text-xs font-bold ${aktiv ? 'bg-white/25' : 'bg-rose-500 text-white'}`}>{zahl}</span>}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
+    <nav className="space-y-4" aria-label="Portal">
+      {bereiche.map((g) => {
+        // Bereich mit der geöffneten Seite ist immer aufgeklappt
+        const hierAktiv = g.eintraege.some((e) => e.pfad === pfad);
+        const auf = hierAktiv || !zu.includes(g.titel);
+        const summe = g.eintraege.reduce((n, e) => n + (e.zahl?.(d, b) ?? 0), 0);
+        return (
+          <div key={g.titel}>
+            <button type="button" onClick={() => !hierAktiv && umschalten(g.titel)} aria-expanded={auf} disabled={hierAktiv}
+              className="mb-1 flex w-full items-center gap-1.5 rounded-md px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-600 disabled:cursor-default disabled:hover:text-slate-400">
+              <ChevronDown className={`h-3.5 w-3.5 transition-transform ${auf ? '' : '-rotate-90'}`} aria-hidden />
+              {g.titel}
+              {!auf && summe > 0 && <span className="ml-auto rounded-full bg-rose-500 px-1.5 text-xs font-bold normal-case tracking-normal text-white">{summe}</span>}
+            </button>
+            {auf && (
+              <ul className="space-y-0.5">
+                {g.eintraege.map((e) => {
+                  const aktiv = e.pfad === pfad;
+                  const zahl = e.zahl?.(d, b) ?? 0;
+                  return (
+                    <li key={e.pfad}>
+                      <Link to={e.pfad} className={`flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] font-medium transition ${aktiv ? 'bg-primaer text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100'}`}>
+                        <e.icon className="h-[18px] w-[18px] shrink-0" />{e.text}
+                        {zahl > 0 && <span className={`ml-auto rounded-full px-1.5 text-xs font-bold ${aktiv ? 'bg-white/25' : 'bg-rose-500 text-white'}`}>{zahl}</span>}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        );
+      })}
     </nav>
   );
 
