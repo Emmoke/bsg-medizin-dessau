@@ -119,16 +119,17 @@ export function Abschnitt({ titel, unter, link, linkText = 'Alle anzeigen', chil
 export function SeitenKopf({ titel, unter, krumen, bild, szene, children }: { titel: string; unter?: React.ReactNode; krumen?: { text: string; zu?: string }[]; bild?: string; szene?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <div className="held rasen-linien relative overflow-hidden text-white">
-      {bild && <img src={bild} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25 mix-blend-luminosity" />}
+      {bild && !bild.includes('/fotos/') && !bild.startsWith('data:image/svg') && <img src={bild} alt="" className="absolute inset-0 h-full w-full object-cover opacity-20" />}
+      {bild && !bild.includes('/fotos/') && !bild.startsWith('data:image/svg') && <div className="absolute inset-0 bg-primaer-dunkel/80" />}
       {szene && <div className="absolute inset-y-0 right-0 hidden w-[55%] opacity-90 [mask-image:linear-gradient(90deg,transparent,#000_35%)] md:block" aria-hidden>{szene}</div>}
-      <div className="relative mx-auto max-w-7xl px-4 pb-10 pt-8 sm:px-6 sm:pb-14 sm:pt-10">
+      <div className="relative mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-6">
         {krumen && (
           <nav aria-label="Brotkrumen" className="mb-3 flex flex-wrap items-center gap-1.5 text-sm text-white/70">
             <Link to="/" className="hover:text-white">Start</Link>
             {krumen.map((k, i) => <React.Fragment key={i}><span>/</span>{k.zu ? <Link to={k.zu} className="hover:text-white">{k.text}</Link> : <span className="text-white">{k.text}</span>}</React.Fragment>)}
           </nav>
         )}
-        <h1 className="ein text-ausgleich text-3xl font-extrabold tracking-tight sm:text-5xl">{titel}</h1>
+        <h1 className="ein text-ausgleich text-2xl font-extrabold tracking-tight sm:text-3xl">{titel}</h1>
         {unter && <div className="ein-2 mt-3 max-w-3xl text-base text-white/80 sm:text-lg">{unter}</div>}
         {children}
       </div>
