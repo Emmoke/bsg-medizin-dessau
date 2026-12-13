@@ -405,7 +405,15 @@ export function beispielDaten(): Datenbestand {
       { id: 'fb1', typ: 'rechnung', nummer: `R-${new Date().getFullYear()}-001`, datum: zeitpunkt(-25).slice(0, 10), faellig: zeitpunkt(-11).slice(0, 10), empfaenger: { name: 'Beispiel Mitglied', strasse: 'Musterweg 1', plzOrt: '06847 Dessau-Roßlau', email: 'mitglied@example.com' }, positionen: [{ text: 'Mitgliedsbeitrag Einzelmitglied Erwachsene, Jahr', menge: 1, preis: 132 }], status: 'offen' },
       { id: 'fb2', typ: 'angebot', nummer: `A-${new Date().getFullYear()}-001`, datum: zeitpunkt(-5).slice(0, 10), faellig: zeitpunkt(25).slice(0, 10), empfaenger: { name: 'Beispiel GmbH', zusatz: 'z. Hd. Geschäftsführung', strasse: 'Industriestraße 3', plzOrt: '06847 Dessau-Roßlau' }, einleitung: 'vielen Dank für Ihr Interesse an einer Partnerschaft mit unserem Verein. Gern bieten wir Ihnen an:', positionen: [{ text: 'Logo auf der Vereinswebseite (Sponsorenseite und Laufband), 12 Monate', menge: 1, preis: 300 }, { text: 'Erwähnung in Social-Media-Beiträgen, 4 Beiträge', menge: 4, preis: 25 }], status: 'offen' },
     ],
-    postausgang: [],    gaestebuch: [],
+    postausgang: [],
+    // Posteingang: Beispiel-Mails (im Firebase-Betrieb holt der GitHub-Job die echten Mails aus dem Vereinspostfach)
+    posteingang: [
+      { id: 'pe1', datum: zeitpunkt(-0.1), von: 'Anna Beispiel', vonAdresse: 'anna@example.com', an: 'vorstand@bsg-medizin-dessau.de', betreff: 'Probetraining Badminton', gelesen: false,
+        text: 'Hallo,\n\nich würde gern einmal beim Badminton mitspielen. Wann kann ich zum Probetraining kommen?\n\nViele Grüße\nAnna', vorschau: 'ich würde gern einmal beim Badminton mitspielen. Wann kann ich zum Probetraining kommen?', messageId: '<beispiel-1@example.com>' },
+      { id: 'pe2', datum: zeitpunkt(-1), von: 'Stadt Dessau-Roßlau', vonAdresse: 'sport@example.com', an: 'vorstand@bsg-medizin-dessau.de', betreff: 'Hallenzeiten 2027', gelesen: true,
+        text: 'Sehr geehrte Damen und Herren,\n\nbitte teilen Sie uns bis zum 15. Januar Ihre Wünsche für die Hallenzeiten 2027 mit.\n\nMit freundlichen Grüßen\nSportamt', vorschau: 'bitte teilen Sie uns bis zum 15. Januar Ihre Wünsche für die Hallenzeiten 2027 mit.', anhaenge: [{ name: 'Hallenplan-2027.pdf', groesse: 182000 }] },
+    ],
+    gaestebuch: [],
     // Fanshop: Beispielartikel (Preise und Fotos im Admin unter „Fanshop“ anpassen)
     artikel: [
       { id: 'art1', name: 'Vereinsshirt „Sei mutig – mach mit!“', beschreibung: 'Funktionsshirt in Vereinsgrün mit Wappen auf der Brust. Atmungsaktiv, für Training und Freizeit.', preis: 19.9, kategorie: 'Bekleidung', varianten: ['XS', 'S', 'M', 'L', 'XL', 'XXL'], aktiv: true, reihenfolge: 1 },

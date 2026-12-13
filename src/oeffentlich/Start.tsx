@@ -1,13 +1,32 @@
-// Startseite: knappes Banner in Vereinsfarbe, danach Willkommen, Abteilungen, Vorschau und Neuigkeiten.
+// Startseite: großer Fotobereich (Überblendung + Ken-Burns), Wappen, Wort-für-Wort-Überschrift, Zähler, ShapeWaves-Schriftzug,
+// danach Aufbau wie auf der bisherigen Vereinsseite (dessauer-sv97.de): Willkommen, Vorschau/Ergebnisse, Glückwünsche, Neuigkeiten.
+import { useEffect, useState } from 'react';
 import { ArrowRight, CalendarDays, Cake, MapPin, Clock, Download, Mail } from 'lucide-react';
 import { Link } from '../router';
 import { useDaten } from './daten';
 import { alsDatum, datumKurz, geburtstage, letzteSpiele, naechsteSpiele, paarung, spielerName, uhrzeit } from '../daten/auswertung';
 import { useSeite } from '../seo';
-import { Zaehler, lichtFolgen, magnet } from '../effekte/bewegung';
+import { ShapeWaves } from '../effekte/ShapeWaves';
+import { Zaehler, lichtFolgen, magnet, wenigBewegung } from '../effekte/bewegung';
 import { MannschaftsBild } from './SportSzene';
 import { NewsListeKompakt, SpielListeKompakt } from './Extras';
-import { GegnerMarke, TabellenAnsicht, Wappen } from './Teile';
+import { Countdown, GegnerMarke, TabellenAnsicht, Wappen } from './Teile';
+
+function Fotowechsel({ fotos }: { fotos: string[] }) {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (fotos.length < 2 || wenigBewegung()) return;
+    const t = setInterval(() => setI((x) => (x + 1) % fotos.length), 6500);
+    return () => clearInterval(t);
+  }, [fotos.length]);
+  return (
+    <div className="absolute inset-0 overflow-hidden" aria-hidden>
+      {fotos.map((f, n) => (
+        <img key={f} src={f} alt="" className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-[1800ms] ${n === i ? 'kenburns opacity-100' : 'opacity-0'}`} loading={n === 0 ? 'eager' : 'lazy'} />
+      ))}
+    </div>
+  );
+}
 
 export function Start() {
   const d = useDaten();
@@ -28,72 +47,94 @@ export function Start() {
   const teams = [...d.mannschaften].sort((a, b) => a.reihenfolge - b.reihenfolge);
   const sportarten = new Set(teams.map((m) => m.sportart));
   const mitglieder = Math.max(d.mitglieder.filter((m) => m.status !== 'ausgetreten' && m.eintritt).length, d.mitgliederAnzahl ?? 0);
+  const fotos = [...new Set([v.titelbild, ...d.alben.filter((a) => a.oeffentlich).flatMap((a) => a.bilder.map((b) => b.src)), ...teams.map((m) => m.bild)]
+    .filter((x): x is string => !!x && !x.startsWith('data:image/svg')))].slice(0, 6);
   const antrag = d.dokumente.find((x) => x.sichtbar === 'oeffentlich' && /antrag/i.test(x.titel));
 
   return (
     <>
       {/* ---------- Held mit Fotos ---------- */}
-      <section className="held relative isolate overflow-hidden text-white">
-        {v.logo && <img src={v.logo} alt="" className="pointer-events-none absolute -right-6 -top-8 h-40 w-auto opacity-[0.12] sm:h-48" aria-hidden />}
-        <div className="relative mx-auto max-w-7xl px-4 py-3 sm:px-6 sm:py-3">
-          <div className="flex items-center gap-3">
-            <span className="shrink-0 rounded-2xl bg-white p-1.5 ring-1 ring-white/30"><Wappen verein={v} groesse={48} /></span>
-            <div className="min-w-0">
-              {v.untertitel && <p className="hidden text-xs font-semibold uppercase tracking-[0.14em] text-white/80 sm:block">{v.untertitel}</p>}
-              <h1 data-woerter className="text-ausgleich text-3xl font-black leading-tight tracking-tight sm:text-4xl">{v.name}</h1>
-              <p className="mt-1 max-w-xl text-base text-white/90 sm:text-lg">{v.slogan}</p>
+      <section className="relative isolate overflow-hidden bg-primaer-dunkel text-white">
+        <Fotowechsel fotos={fotos} />
+        <div className="absolute inset-0 bg-[linear-gradient(100deg,color-mix(in_oklab,var(--primaer-dunkel)_96%,transparent)_0%,color-mix(in_oklab,var(--primaer-dunkel)_80%,transparent)_45%,color-mix(in_oklab,var(--primaer)_35%,transparent)_100%)]" />
+        <div className="korn absolute inset-0 opacity-[.18] mix-blend-overlay" />
+        <div className="pointer-events-none absolute -bottom-40 -left-40 h-[28rem] w-[28rem] rounded-full bg-akzent/25 blur-3xl" />
+        <div className="relative mx-auto grid min-h-[min(62vh,560px)] max-w-7xl items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1.2fr_1fr]">
+          <div>
+            <div className="ein mb-6 flex items-center gap-4">
+              <span className="relative rounded-[28px] bg-white p-2 shadow-2xl shadow-black/40 ring-4 ring-white/20"><Wappen verein={v} groesse={96} /></span>
+              {v.untertitel && <p className="max-w-xs text-sm font-semibold uppercase tracking-[0.18em] text-white/80">{v.untertitel}</p>}
             </div>
+            <h1 data-woerter className="text-ausgleich text-[2.6rem] font-black leading-[1.02] tracking-tight sm:text-7xl">{v.name}</h1>
+            <p className="ein-2 mt-5 max-w-xl text-xl text-white/85 sm:text-2xl">{v.slogan}</p>
+            <div className="ein-3 mt-9 flex flex-wrap gap-3">
+              <Link to="/mitglied-werden" {...magnet()} className="inline-flex items-center gap-2 rounded-full bg-akzent px-7 py-3.5 font-bold text-white shadow-xl shadow-black/30 transition hover:brightness-110">Jetzt Mitglied werden <ArrowRight className="h-4 w-4" /></Link>
+              <Link to="/verein/trainingszeiten" {...magnet()} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-7 py-3.5 font-semibold ring-1 ring-white/40 backdrop-blur transition hover:bg-white/20">Schnupperkurs & Trainingszeiten</Link>
+            </div>
+            <dl className="ein-3 mt-12 grid max-w-xl grid-cols-3 gap-3">
+              {([[mitglieder, 'Mitglieder'], [teams.length, 'Gruppen & Teams'], [sportarten.size, 'Sportarten']] as const).map(([w, t]) => (
+                <div key={t} className="rounded-2xl bg-white/[0.08] p-4 ring-1 ring-white/15 backdrop-blur-md">
+                  <dd className="text-3xl font-black sm:text-4xl"><Zaehler wert={w} /></dd><dt className="mt-1 text-xs text-white/70">{t}</dt>
+                </div>
+              ))}
+            </dl>
           </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Link to="/mitglied-werden" {...magnet()} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-akzent px-5 py-2.5 text-base font-bold text-white transition hover:brightness-110">Jetzt Mitglied werden <ArrowRight className="h-4 w-4" /></Link>
-            <Link to="/verein/trainingszeiten" {...magnet()} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white/10 px-5 py-2.5 text-base font-semibold ring-1 ring-white/40 transition hover:bg-white/20">Schnupperkurs & Trainingszeiten</Link>
-          </div>
-          <dl className="mt-3 grid max-w-lg grid-cols-3 gap-2">
-            {([[mitglieder, 'Mitglieder'], [teams.length, 'Gruppen & Teams'], [sportarten.size, 'Sportarten']] as const).map(([w, t]) => (
-              <div key={t} className="rounded-xl bg-white/10 px-3 py-2 ring-1 ring-white/15">
-                <dd className="text-2xl font-black leading-none"><Zaehler wert={w} /></dd><dt className="mt-1 text-xs text-white/80">{t}</dt>
-              </div>
-            ))}
-          </dl>
+
           {highlight && hp ? (
-            <Link to={`/spiele/${highlight.id}`} className="mt-3 block min-h-11 rounded-xl bg-white/10 px-3 py-2 text-base ring-1 ring-white/20 transition hover:bg-white/15 sm:flex sm:flex-wrap sm:items-center sm:gap-x-4">
-              <span className="inline-flex items-center gap-2 font-semibold"><span className="puls-punkt h-2 w-2 rounded-full bg-red-500" />Nächstes Spiel · {hm?.name}</span>
-              <span className="mt-0.5 flex min-w-0 items-center gap-2 sm:mt-0">{highlight.heimspiel ? <Wappen verein={v} groesse={28} /> : <GegnerMarke name={hp.heim} klein />}<span className="truncate">{hp.heim}</span><span className="text-white/60">VS</span>{!highlight.heimspiel ? <Wappen verein={v} groesse={28} /> : <GegnerMarke name={hp.gast} klein />}<span className="truncate">{hp.gast}</span></span>
-              <span className="mt-0.5 inline-flex items-center gap-1.5 text-white/85 sm:mt-0"><CalendarDays className="h-4 w-4" />{datumKurz(highlight.datum)}, {uhrzeit(highlight.datum)} Uhr · {highlight.wettbewerb}</span>
-              {highlight.ort && <span className="mt-0.5 hidden items-center gap-1.5 text-white/85 sm:mt-0 sm:inline-flex"><MapPin className="h-4 w-4" />{highlight.ort}</span>}
+            <Link to={`/spiele/${highlight.id}`} className="ein-3 group block rounded-3xl bg-slate-950/40 p-6 ring-1 ring-white/20 backdrop-blur-xl transition hover:bg-slate-950/55 sm:p-7">
+              <div className="flex items-center justify-between text-sm">
+                <span className="inline-flex items-center gap-2 font-semibold"><span className="puls-punkt h-2 w-2 rounded-full bg-red-500" />Nächstes Spiel · {hm?.name}</span>
+                <span className="text-white/60">{highlight.wettbewerb}</span>
+              </div>
+              <div className="mt-6 grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center">
+                <div className="flex flex-col items-center gap-2">{highlight.heimspiel ? <span className="rounded-2xl bg-white p-1.5"><Wappen verein={v} groesse={54} /></span> : <GegnerMarke name={hp.heim} />}<span className="text-sm font-bold leading-tight">{hp.heim}</span></div>
+                <span className="text-2xl font-black text-white/50">VS</span>
+                <div className="flex flex-col items-center gap-2">{!highlight.heimspiel ? <span className="rounded-2xl bg-white p-1.5"><Wappen verein={v} groesse={54} /></span> : <GegnerMarke name={hp.gast} />}<span className="text-sm font-bold leading-tight">{hp.gast}</span></div>
+              </div>
+              <div className="mt-6 flex justify-center"><Countdown ziel={highlight.datum} /></div>
+              <p className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm text-white/75">
+                <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-4 w-4" />{datumKurz(highlight.datum)}, {uhrzeit(highlight.datum)} Uhr</span>
+                {highlight.ort && <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4" />{highlight.ort}</span>}
+              </p>
             </Link>
           ) : (
-            <div className="mt-3">
-              <p className="text-sm font-semibold uppercase tracking-wider text-white/80">Diese Woche</p>
-              <ul className="mt-1 grid gap-1 sm:grid-cols-2">{teams.flatMap((m) => m.trainingszeiten.map((t) => ({ m, t }))).slice(0, 4).map(({ m, t }, i) => <li key={i} className="flex justify-between gap-3 text-base"><span className="font-semibold">{m.name}</span><span className="text-white/85">{t.tag.slice(0, 2)} {t.von}</span></li>)}</ul>
+            <div className="ein-3 rounded-3xl bg-slate-950/40 p-6 ring-1 ring-white/20 backdrop-blur-xl">
+              <p className="text-sm font-semibold uppercase tracking-wider text-white/70">Diese Woche</p>
+              <ul className="mt-3 space-y-2">{teams.flatMap((m) => m.trainingszeiten.map((t) => ({ m, t }))).slice(0, 6).map(({ m, t }, i) => <li key={i} className="flex justify-between gap-3 text-sm"><span className="font-semibold">{m.name}</span><span className="text-white/75">{t.tag.slice(0, 2)} {t.von}</span></li>)}</ul>
             </div>
           )}
         </div>
+        <div className="relative h-24 bg-gradient-to-b from-transparent to-slate-50" />
+      </section>
+
+      {/* ---------- ShapeWaves-Schriftzug ---------- */}
+      <section className="relative -mt-24 bg-slate-50">
+        <ShapeWaves text={v.kurzname.toUpperCase()} farbe={v.farbePrimaer} hover={v.farbeAkzent} zelle={9} textgroesse={0.9} radius={70} className="mx-auto h-36 max-w-6xl sm:h-52" />
       </section>
 
       {/* ---------- Willkommen (wie DSV 97) ---------- */}
-      <section className="mx-auto max-w-3xl px-4 pb-2 pt-1 text-center sm:px-6" data-einblenden>
-        <h2 className="text-lg font-light leading-tight text-slate-700 sm:text-2xl">Herzlich Willkommen auf der Internetseite<br /><span className="font-extrabold text-slate-900">unseres Vereins</span></h2>
-        <p className="mx-auto mt-2 line-clamp-2 max-w-2xl text-base text-slate-700">{v.ueberUns.split('\n')[0]}</p>
+      <section className="mx-auto max-w-3xl px-4 pb-6 pt-2 text-center sm:px-6" data-einblenden>
+        <h2 className="text-2xl font-light text-slate-700 sm:text-3xl">Herzlich Willkommen auf der Internetseite<br /><span className="font-extrabold text-slate-900">unseres Vereins</span></h2>
+        <p className="mt-4 text-slate-600">{v.ueberUns.split('\n')[0]}</p>
         <Link to="/verein" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primaer hover:underline">Mehr über uns <ArrowRight className="h-4 w-4" /></Link>
       </section>
 
       {/* ---------- Abteilungen ---------- */}
-      <section className="mx-auto max-w-7xl px-4 py-2 sm:px-6 sm:py-4">
-        <div className="mb-2 flex items-end justify-between gap-4">
-          <div><h2 className="text-xl font-extrabold tracking-tight sm:text-3xl">Unsere Abteilungen</h2><p className="mt-0.5 text-base text-slate-600">Schnuppern ist jederzeit zu den Trainingszeiten möglich</p><span className="mt-1 block h-1 w-14 rounded-full bg-akzent" /></div>
+      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+        <div className="mb-6 flex items-end justify-between gap-4">
+          <div><h2 className="text-3xl font-extrabold tracking-tight">Unsere Abteilungen</h2><p className="mt-1 text-slate-500">Schnuppern ist jederzeit zu den Trainingszeiten möglich</p><span className="mt-3 block h-1 w-14 rounded-full bg-akzent" /></div>
           <Link to="/mannschaften" className="hidden text-sm font-semibold text-primaer hover:underline sm:inline">Alle Abteilungen & Teams →</Link>
         </div>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-einblenden="kinder">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4" data-einblenden="kinder">
           {teams.slice(0, 8).map((m) => (
-            <Link key={m.id} to={`/mannschaften/${m.id}`} onPointerMove={lichtFolgen} className="licht schweben group overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200">
+            <Link key={m.id} to={`/mannschaften/${m.id}`} onPointerMove={lichtFolgen} className="licht schweben group overflow-hidden rounded-3xl bg-white ring-1 ring-slate-200">
               <div className="relative aspect-[16/9] overflow-hidden">
-                <MannschaftsBild m={m} v={v} className="h-full w-full" />
-                <span className="absolute left-2 top-2 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-bold text-primaer shadow">{m.sportart}</span>
+                <MannschaftsBild m={m} v={v} className="h-full w-full transition duration-700 group-hover:scale-105" />
+                <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-primaer shadow">{m.sportart}</span>
               </div>
-              <div className="p-3">
-                <p className="text-base font-extrabold leading-snug group-hover:text-primaer">{m.name}</p>
-                <ul className="mt-1 space-y-0.5 text-base text-slate-700">{m.trainingszeiten.slice(0, 1).map((t, i) => <li key={i} className="flex items-center gap-1.5"><Clock className="h-4 w-4 shrink-0 text-primaer" />{t.tag} {t.von}–{t.bis}</li>)}</ul>
+              <div className="p-5">
+                <p className="text-lg font-extrabold group-hover:text-primaer">{m.name}</p>
+                <ul className="mt-2 space-y-1 text-sm text-slate-600">{m.trainingszeiten.slice(0, 2).map((t, i) => <li key={i} className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-primaer" />{t.tag} {t.von}–{t.bis}</li>)}</ul>
                 <p className="mt-2 text-xs text-slate-500">{m.betreuer.map((b) => b.name).filter((n) => n !== 'N. N.').join(', ')}</p>
               </div>
             </Link>

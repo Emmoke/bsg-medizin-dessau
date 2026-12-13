@@ -157,6 +157,7 @@ gut zum Ausprobieren und für Vorführungen. `?demo=aus` beendet ihn.
 | Verwaltung | `/admin` | Dashboard mit Statistik und Aufgaben | `admin.zugang` |
 | | `/admin/finanzen` | Kasse, Rechnungen, Angebote, Spendenbescheinigungen, Beitragslauf | `finanzen.verwalten` |
 | | `/admin/shop` | Fanshop: Bestellungen, Artikel, Einstellungen | `shop.verwalten` |
+| | `/admin/postfach` | Eingehende E-Mails lesen und beantworten | `email.senden` |
 | | `/admin/email` | Rundschreiben, Vorlagen, Postausgang | `email.senden` |
 | | `/admin/werbung` | Werbung & Social-Media-Bilder | `werbung.erstellen` |
 | | `/admin/besucher`, `/admin/protokoll` | Besucherstatistik, Änderungsprotokoll | `statistik.sehen` |
@@ -340,7 +341,9 @@ Bestellverwaltung (Verwaltung → Fanshop), Rechnung aus Bestellung und Verbuchu
   setzen. Im Portal unter Webseite → „Domain & Vereinspostfächer“ prüfen und übernehmen (Kontakt, Vorstand, Shop,
   Impressum, Datenschutz werden umgestellt).
 - **E-Mail-Versand:** Secrets `VEREIN_SMTP_ADRESSE` (z. B. info@bsg-medizin-dessau.de), `VEREIN_SMTP_PASSWORT`,
-  `VEREIN_SMTP_SERVER` (z. B. smtp.ionos.de).
+  `VEREIN_SMTP_SERVER` (z. B. smtp.ionos.de). Dasselbe Postfach wird per IMAP für das Portal-Postfach gelesen
+  (`werkzeuge/posteingang.mjs`, Server aus smtp.… → imap.… abgeleitet, sonst Secret `VEREIN_IMAP_SERVER`). Es muss ein
+  echtes Postfach sein, keine reine Weiterleitung.
 
 ## Rechtliches
 

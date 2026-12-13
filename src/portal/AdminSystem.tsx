@@ -200,6 +200,17 @@ const ARTEN: { id: RollenArt; text: string; hilfe: string }[] = [
   { id: 'mitglied', text: 'wie Mitglied', hilfe: 'nur die angekreuzten Rechte' },
 ];
 
+/** Rechte nach Bereichen – damit die Liste je Rolle übersichtlich bleibt */
+const RECHTE_GRUPPEN: { titel: string; rechte: Recht[] }[] = [
+  { titel: 'Bereiche öffnen', rechte: ['intern.zugang', 'trainer.zugang', 'admin.zugang'] },
+  { titel: 'Verein & Mitglieder', rechte: ['verein.verwalten', 'mitglieder.verwalten', 'formulare.verwalten', 'dokumente.verwalten', 'aufgaben.verwalten', 'vertraege.verwalten'] },
+  { titel: 'Finanzen & Fanshop', rechte: ['finanzen.verwalten', 'shop.verwalten'] },
+  { titel: 'Kommunikation', rechte: ['mitteilungen.senden', 'email.senden'] },
+  { titel: 'Sport', rechte: ['mannschaften.verwalten', 'spiele.verwalten'] },
+  { titel: 'Webseite & Werbung', rechte: ['news.verwalten', 'termine.verwalten', 'medien.verwalten', 'sponsoren.verwalten', 'werbung.erstellen'] },
+  { titel: 'System', rechte: ['statistik.sehen', 'assistent.nutzen', 'benutzer.verwalten', 'rechte.verwalten', 'sicherung.verwalten'] },
+];
+
 /** Rollenfeld: Grundrollen und eigene Rollen getrennt */
 function RollenAuswahl({ wert, eigene, onChange }: { wert: Rolle; eigene?: Record<string, EigeneRolle>; onChange: (r: Rolle) => void }) {
   const alle = alleRollen(eigene);
@@ -219,6 +230,8 @@ export function RechteVerwaltung({ d }: SeitenProps) {
   const [rollen, setRollen] = useState<Record<string, EigeneRolle>>(d.verein.rollen ?? {});
   const [suche, setSuche] = useState('');
   const [offenId, setOffenId] = useState<string | null>(null);
+  const [ansicht, setAnsicht] = useState<'rolle' | 'tabelle'>('rolle');
+  const [auswahl, setAuswahl] = useState<string>('vorstand');
   const geaendert = JSON.stringify(r) !== JSON.stringify(d.verein.rechte) || JSON.stringify(rollen) !== JSON.stringify(d.verein.rollen ?? {});
   const spalten = alleRollen(rollen);
   const eigene = spalten.filter((x) => x.eigen);
@@ -325,13 +338,71 @@ export function RechteVerwaltung({ d }: SeitenProps) {
         </Karte>
       )}
 
+      {/* Rechte: erst eine Rolle wählen, dann nur ihre Rechte nach Bereichen – die große Tabelle nur auf Wunsch */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="font-semibold">Rechte festlegen</p>
+        <Reiter aktiv={ansicht} onChange={setAnsicht} werte={[{ id: 'rolle', text: 'Je Rolle' }, { id: 'tabelle', text: 'Alle als Tabelle' }]} />
+      </div>
+      {ansicht === 'rolle' ? (() => {
+        const rolle = spalten.find((x) => x.id === auswahl) ?? spalten[0];
+        const fest = (recht: Recht) => !!FESTE_RECHTE[rolle.id as Grundrolle]?.includes(recht);
+        const hat = (recht: Recht) => fest(recht) || (r[rolle.id] ?? []).includes(recht);
+        const setzeAlle = (liste: Recht[], an: boolean) => setR({ ...r, [rolle.id]: an ? [...new Set([...(r[rolle.id] ?? []), ...liste])] : (r[rolle.id] ?? []).filter((x) => !liste.includes(x)) });
+        return (
+          <div className="grid gap-4 lg:grid-cols-[16rem_1fr]">
+            <Karte innen={false}>
+              <ul className="max-h-[32rem] overflow-y-auto p-2" aria-label="Rollen">
+                {[['Grundrollen', spalten.filter((x) => !x.eigen)], ['Eigene Rollen', spalten.filter((x) => x.eigen)]].map(([titel, liste]) => (liste as typeof spalten).length > 0 && (
+                  <li key={titel as string}>
+                    <p className="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{titel as string}</p>
+                    <ul>{(liste as typeof spalten).map((x) => (
+                      <li key={x.id}><button type="button" onClick={() => setAuswahl(x.id)} aria-current={x.id === rolle.id}
+                        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm ${x.id === rolle.id ? 'bg-primaer text-white' : 'hover:bg-slate-100'}`}>
+                        <span className="truncate">{x.name}</span>
+                        <span className={`shrink-0 text-xs ${x.id === rolle.id ? 'text-white/80' : 'text-slate-400'}`}>{x.id === 'admin' ? 'alle' : (r[x.id] ?? []).length}</span>
+                      </button></li>
+                    ))}</ul>
+                  </li>
+                ))}
+              </ul>
+            </Karte>
+            <Karte>
+              <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+                <div><p className="text-lg font-bold">{rolle.name}</p><p className="text-sm text-slate-500">{rolle.beschreibung}</p></div>
+                {rolle.id !== 'admin' && <div className="flex flex-wrap gap-2">
+                  <Knopf klein onClick={() => setzeAlle(ALLE_RECHTE.filter((x) => !['benutzer.verwalten', 'rechte.verwalten', 'sicherung.verwalten'].includes(x)), true)}>Alles außer System</Knopf>
+                  <Knopf klein onClick={() => setR({ ...r, [rolle.id]: ['intern.zugang'] })}>Nur Mitgliederbereich</Knopf>
+                </div>}
+              </div>
+              {rolle.id === 'admin' ? <p className="text-sm text-slate-600">Der Administrator darf immer alles. Das lässt sich nicht einschränken, damit sich niemand aussperrt.</p> : (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {RECHTE_GRUPPEN.map((g) => (
+                    <fieldset key={g.titel} className="rounded-xl border border-slate-200 p-3">
+                      <legend className="flex w-full items-center justify-between gap-2 px-1 text-sm font-semibold">
+                        <span>{g.titel}</span>
+                        <button type="button" className="text-xs font-normal text-primaer hover:underline" onClick={() => setzeAlle(g.rechte, !g.rechte.every(hat))}>{g.rechte.every(hat) ? 'keine' : 'alle'}</button>
+                      </legend>
+                      <ul className="space-y-1.5">{g.rechte.map((recht) => (
+                        <li key={recht}><label className="flex cursor-pointer items-start gap-2 text-sm">
+                          <input type="checkbox" className="mt-0.5 h-4 w-4" checked={hat(recht)} disabled={fest(recht)} onChange={() => umschalten(rolle.id, recht)} />
+                          <span>{RECHTE[recht]}</span>
+                        </label></li>
+                      ))}</ul>
+                    </fieldset>
+                  ))}
+                </div>
+              )}
+            </Karte>
+          </div>
+        );
+      })() : (
       <Karte innen={false}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-xs text-slate-500"><tr><th className="sticky left-0 z-10 bg-slate-50 px-4 py-3 text-left">Recht</th>{spalten.map((x) => <th key={x.id} className={`min-w-[5.5rem] px-2 text-center ${x.eigen ? 'text-primaer' : ''}`}>{x.name}</th>)}</tr></thead>
             <tbody>{ALLE_RECHTE.map((recht) => (
               <tr key={recht} className="border-t border-slate-100">
-                <td className="sticky left-0 z-10 bg-white px-4 py-2.5"><p className="font-medium">{RECHTE[recht]}</p><p className="text-[11px] text-slate-400">{recht}</p></td>
+                <td className="sticky left-0 z-10 bg-white px-4 py-2.5"><p className="font-medium">{RECHTE[recht]}</p></td>
                 {spalten.map((x) => {
                   const fest = FESTE_RECHTE[x.id as Grundrolle]?.includes(recht);
                   return <td key={x.id} className="text-center"><input type="checkbox" className="h-4 w-4" checked={fest || (r[x.id] ?? []).includes(recht)} disabled={fest} onChange={() => umschalten(x.id, recht)} aria-label={`${RECHTE[recht]} für ${x.name}`} /></td>;
@@ -341,6 +412,7 @@ export function RechteVerwaltung({ d }: SeitenProps) {
           </table>
         </div>
       </Karte>
+      )}
     </>
   );
 }

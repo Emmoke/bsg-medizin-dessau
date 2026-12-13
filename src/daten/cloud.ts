@@ -14,7 +14,7 @@ import { pfadeAnpassen } from './pfade';
 import type { Benutzer, Datenbestand, Mitglied, Sammlung, Verein } from './typen';
 
 export const SAMMLUNGEN: Sammlung[] = ['mannschaften', 'spieler', 'spiele', 'tabellen', 'news', 'termine', 'sponsoren', 'alben', 'gegner', 'dokumente',
-  'gaestebuch', 'benutzer', 'mitglieder', 'mitteilungen', 'trainings', 'antraege', 'anfragen', 'protokoll', 'buchungen', 'finanzbelege', 'postausgang',
+  'gaestebuch', 'benutzer', 'mitglieder', 'mitteilungen', 'trainings', 'antraege', 'anfragen', 'protokoll', 'buchungen', 'finanzbelege', 'postausgang', 'posteingang',
   'artikel', 'bestellungen', 'bankdaten', 'aufgaben', 'vertraege'];
 
 /** Filter je Sammlung: null = nicht lesbar, [] = alles, sonst Bedingung [Feld, Operator, Wert] */
@@ -52,6 +52,7 @@ function filter(s: Sammlung, b: Benutzer | null, v: Verein): Bedingung {
     case 'protokoll': return recht('statistik.sehen') ? [] : null;
     case 'buchungen': case 'finanzbelege': return recht('finanzen.verwalten') ? [] : null;
     case 'postausgang': return recht('email.senden') || recht('finanzen.verwalten') ? [] : null;
+    case 'posteingang': return recht('email.senden') ? [] : null;
     case 'bestellungen': return recht('shop.verwalten') ? [] : null;
     default: return [];
   }
@@ -231,3 +232,8 @@ export function cloudStarten() {
   if (typeof document !== 'undefined') medienAufloesen();
 }
 
+
+/** Stand des Posteingangs (letzter Abruf, Fehler) – schreibt der GitHub-Job werkzeuge/posteingang.mjs */
+export async function postfachStatus(): Promise<{ letzterAbruf?: string; fehler?: string } | null> {
+  try { const d = await getDoc(doc(db, 'meta', 'postfach')); return d.exists() ? (d.data() as { letzterAbruf?: string; fehler?: string }) : null; } catch { return null; }
+}
