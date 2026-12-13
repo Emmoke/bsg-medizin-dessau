@@ -34,18 +34,12 @@
 @keyframes laufband { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @keyframes puls { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, .5); } 50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); } }
 
-/* Heldbereich: weiche Flutlicht-Kegel über der Vereinsfarbe */
+/* Heldbereich: eine ruhige Vereinsfarbe, dunkel genug für weißen Text (WCAG AA) */
 .held {
-  --held-ebenen:
-    radial-gradient(900px 420px at 85% -10%, color-mix(in oklab, var(--akzent) 35%, transparent), transparent 60%),
-    radial-gradient(700px 380px at 0% 110%, color-mix(in oklab, var(--primaer) 80%, #fff), transparent 60%),
-    linear-gradient(135deg, var(--primaer) 0%, var(--primaer-dunkel) 100%);
+  --held-ebenen: linear-gradient(165deg, color-mix(in oklab, var(--primaer) 70%, #04140a) 0%, color-mix(in oklab, var(--primaer) 38%, #020617) 100%);
   background: var(--held-ebenen);
 }
-/* Rasenstreifen als oberste Ebene – die Heldfarben bleiben darunter erhalten */
-.held.rasen-linien {
-  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .045) 0 80px, transparent 80px 160px), var(--held-ebenen);
-}
+.held.rasen-linien { background: var(--held-ebenen); }
 .text-ausgleich { text-wrap: balance; }
 .zahlen { font-variant-numeric: tabular-nums; }
 
@@ -110,8 +104,8 @@
 }
 @keyframes kenburns { from { transform: scale(1.14) translate3d(-1.5%, 1%, 0); } to { transform: scale(1) translate3d(0, 0, 0); } }
 
-/* Filmkorn – gibt Flächen und Fotos Tiefe (statt harter Streifen) */
-.korn { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+/* Früher Filmkorn. Die Rauschfläche wirkt schmutzig und senkt den Kontrast, deshalb leer. */
+.korn { background-image: none; }
 
 /* Spotlight Card (aus der Emmoke-Verwaltung): Licht folgt dem Mauszeiger */
 .licht { position: relative; isolation: isolate; }
@@ -119,9 +113,5 @@
   background: radial-gradient(260px circle at var(--x, 50%) var(--y, 50%), color-mix(in oklab, var(--primaer) 18%, transparent), transparent 65%); }
 .licht:hover::before { opacity: 1; }
 
-/* Seitenköpfe: statt Rasenstreifen weiches Korn */
-.held.rasen-linien { background: var(--held-ebenen); }
-.held.rasen-linien::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .14; mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 h1, h2, h3 { letter-spacing: -0.015em; }
 .held.rasen-linien { position: relative; }

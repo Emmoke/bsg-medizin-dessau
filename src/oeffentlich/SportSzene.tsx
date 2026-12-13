@@ -14,8 +14,14 @@ export function altersgruppe(m: Pick<Mannschaft, 'kategorie' | 'name'>): Altersg
 }
 
 /** Echtes Foto vorhanden? (alte Beispiel-Platzhalter zählen nicht) */
+/** Nur Vereinsbilder. Stockfotos unter /fotos/ bleiben aus der öffentlichen Fläche (siehe LÜCKEN.md). */
+export function eigenesVereinsbild(src?: string): string | undefined {
+  if (!src || src.startsWith('data:image/svg') || src.includes('/fotos/')) return undefined;
+  return src;
+}
+
 export function echtesFoto(m: Pick<Mannschaft, 'bild'>): string | undefined {
-  return m.bild && !m.bild.startsWith('data:image/svg') ? m.bild : undefined;
+  return eigenesVereinsbild(m.bild);
 }
 
 const TAKT: Record<Altersgruppe, number> = { kinder: 0.32, jugend: 0.4, erwachsene: 0.44, senioren: 0.8 };
@@ -219,7 +225,7 @@ export function SportSzene({ m, primaer, akzent, className = '' }: { m: Pick<Man
 
 /** Foto für eine Mannschaft: eigenes Mannschaftsfoto, sonst das Foto der Sportart (Admin → Verein → Design) */
 export function fotoFuer(m: Mannschaft, v: Pick<Verein, 'sportBilder'>): string | undefined {
-  return echtesFoto(m) ?? v.sportBilder?.[m.sportart];
+  return echtesFoto(m) ?? eigenesVereinsbild(v.sportBilder?.[m.sportart]);
 }
 
 /** Mannschaftsbild: echtes Foto, sonst bewegte Szene */
@@ -273,9 +279,8 @@ export function FigurAvatar({ nummer, trainer, frau, gruppe, v, className = '' }
 export function BildPlatzhalter({ text, v, className = '' }: { text: string; v: Verein; className?: string }) {
   return (
     <div className={`relative flex items-end overflow-hidden ${className}`} style={{ background: `linear-gradient(135deg, ${v.farbePrimaer}, color-mix(in oklab, ${v.farbePrimaer} 45%, #020617))` }}>
-      {v.logo && <img src={v.logo} alt="" className="absolute -right-6 -top-6 h-3/4 opacity-[.12] grayscale" aria-hidden />}
-      <div className="korn absolute inset-0 opacity-25 mix-blend-overlay" />
-      <span className="relative m-4 text-2xl font-black uppercase tracking-tight text-white/90">{text}</span>
+      {v.logo && <img src={v.logo} alt="" className="absolute -right-4 -top-4 h-2/3 opacity-[.14]" aria-hidden />}
+      <span className="relative m-3 text-base font-black uppercase tracking-tight text-white">{text}</span>
     </div>
   );
 }
