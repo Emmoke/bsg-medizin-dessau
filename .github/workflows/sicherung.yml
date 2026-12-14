@@ -1,14 +1,18 @@
 name: Datensicherung (verschlüsselt)
 
-# Täglich um 3:15 Uhr (MEZ): komplette Firestore-Datenbank sichern, mit AES-256 verschlüsseln und 30 Tage als Artefakt
-# aufbewahren. Benötigt die Repository-Secrets FIREBASE_DIENSTKONTO und SICHERUNG_SCHLUESSEL (langes Passwort).
+# Täglich um 3:15 Uhr (MEZ): komplette Firestore-Datenbank (alle Sammlungen) sichern, mit AES-256 verschlüsseln und
+# - dauerhaft im Branch „datensicherung“ dieses Repositorys ablegen (je Tag eine Datei; behalten werden die letzten
+#   60 Tage und zusätzlich die Sicherung vom Monatsersten),
+# - zusätzlich 30 Tage als Artefakt des Laufs.
+# Benötigt die Repository-Secrets FIREBASE_DIENSTKONTO und SICHERUNG_SCHLUESSEL (langes Passwort, mind. 16 Zeichen).
+# Ohne SICHERUNG_SCHLUESSEL sind die Dateien nicht lesbar – das Passwort sicher (z. B. ausgedruckt beim Vorstand) aufbewahren.
 on:
   schedule:
     - cron: '15 2 * * *'
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   sichern:
@@ -45,3 +49,29 @@ jobs:
           path: sicherung/*.sicherung
           retention-days: 30
           if-no-files-found: error
+      - name: Im Branch „datensicherung“ ablegen
+        if: steps.pruefen.outputs.aktiv == 'ja'
+        run: |
+          set -e
+          mkdir -p /tmp/ds/sicherungen && cp sicherung/*.sicherung /tmp/ds/sicherungen/
+          # bisherige Sicherungen holen (falls vorhanden)
+          if git fetch -q --depth=1 origin datensicherung 2>/dev/null; then
+            git --work-tree=/tmp/ds checkout FETCH_HEAD -- sicherungen 2>/dev/null || true
+            cp sicherung/*.sicherung /tmp/ds/sicherungen/
+          fi
+          # aufbewahren: die letzten 60 Tage, Monatserste 12 Monate – älteres wird gelöscht
+          tage60=$(date -u -d '60 days ago' +%Y-%m-%d); monate12=$(date -u -d '365 days ago' +%Y-%m-%d)
+          for f in /tmp/ds/sicherungen/vereinsportal-*.sicherung; do
+            tag=$(basename "$f" .sicherung | sed 's/vereinsportal-//')
+            if [[ "$tag" < "$monate12" ]] || { [[ "$tag" < "$tage60" ]] && [[ "${tag:8:2}" != "01" ]]; }; then rm -f "$f"; fi
+          done
+          printf '%s\n' "# Datensicherung Vereinsportal" "" "Verschlüsselte Sicherungen der Datenbank (AES-256, alle Sammlungen außer Passwörtern)." \
+            "Aufbewahrt: die letzten 60 Tage und die Sicherung vom Monatsersten für 12 Monate." \
+            "Wiederherstellen: SICHERUNG_SCHLUESSEL=… node werkzeuge/entschluesseln.mjs <datei> (Skript im Branch main)." > /tmp/ds/README.md
+          # jedes Mal ein einzelner neuer Stand (ohne Verlauf), damit gelöschte Sicherungen wirklich weg sind
+          cd /tmp/ds && git init -q && git checkout -q -b datensicherung
+          git config user.name "Datensicherung" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Datensicherung $(date -u +%Y-%m-%d)"
+          ls sicherungen
+          # über das Repository des Laufs hochladen (dort liegt die Anmeldung von actions/checkout)
+          cd "$GITHUB_WORKSPACE" && git fetch -q /tmp/ds datensicherung && git push -q -f origin FETCH_HEAD:refs/heads/datensicherung

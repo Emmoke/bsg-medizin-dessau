@@ -63,7 +63,7 @@ function Checkliste({ d }: SeitenProps) {
       ['Fotos', 'Öffentlichkeitsarbeit', 'Art. 6 (1) a DSGVO', 'Mitglieder', 'Bilder', 'Öffentlichkeit', 'bei Widerruf'],
       ['Fanshop', 'Abwicklung von Bestellungen', 'Art. 6 (1) b, c DSGVO', 'Kunden', 'Name, E-Mail, Anschrift, Bestellung, Zahlungsstatus', 'Vorstand, Kassenwart; PayPal/Stripe (eigene Verantwortliche)', 'Bestellungen 6 Jahre, Rechnungen 10 Jahre'],
       ['Registrierung', 'Zugang zum Mitgliederbereich', 'Art. 6 (1) a DSGVO', 'Interessenten, Mitglieder', 'Name, E-Mail, Zeitpunkt der Einwilligung', 'Firebase (Google, EU)', 'nicht freigeschaltet: 90 Tage'],
-      ['Datensicherung', 'Wiederherstellung bei Datenverlust', 'Art. 6 (1) f, Art. 32 DSGVO', 'alle', 'verschlüsselte Kopie der Datenbank', 'GitHub (verschlüsselt)', '30 Tage'],
+      ['Datensicherung', 'Wiederherstellung bei Datenverlust', 'Art. 6 (1) f, Art. 32 DSGVO', 'alle', 'verschlüsselte Kopie der Datenbank', 'GitHub (verschlüsselt)', '60 Tage, Monatssicherung 12 Monate'],
     ];
     excelHerunterladen('verzeichnis-verarbeitungstaetigkeiten', [{ name: 'Verarbeitungstätigkeiten', zeilen }]);
   };
@@ -260,7 +260,7 @@ function Sicherheit({ d, b: ich }: SeitenProps) {
           'Sicherheitsrichtlinie (CSP): nur eigene Skripte und Firebase-Verbindungen erlaubt',
           `Firebase App Check (reCAPTCHA) gegen Bots: ${APPCHECK_SCHLUESSEL ? 'aktiv' : 'vorbereitet – Websiteschlüssel fehlt (README)'}`,
           'Formulare mit Spamschutz; Gästebuch nur nach Freigabe; Registrierungen nur nach Freischaltung',
-          'Tägliche verschlüsselte Datenbanksicherung (GitHub-Job, 30 Tage) + Sicherung als Download',
+          'Tägliche verschlüsselte Datenbanksicherung (GitHub, 60 Tage + Monatssicherungen 12 Monate) + Sicherung als Download',
           'Protokoll aller Änderungen',
         ].map((t) => <li key={t} className="flex gap-2"><CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />{t}</li>)}</ul>
       </Karte>
