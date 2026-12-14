@@ -566,7 +566,7 @@ export function Sicherung({ d }: SeitenProps) {
           ))}</ul> : <p className="text-sm text-slate-500">Noch keine.</p>}
         </Karte>}
         {CLOUD && <Karte titel="Automatische Datenbanksicherung">
-          <p className="text-sm text-slate-600">Täglich um 3:15 Uhr sichert der GitHub-Job „Datensicherung“ die komplette Datenbank verschlüsselt (30 Tage). Einrichtung: Secrets <code>FIREBASE_DIENSTKONTO</code> und <code>SICHERUNG_SCHLUESSEL</code> (README → Sicherheit).</p>
+          <p className="text-sm text-slate-600">Täglich um 3:15 Uhr sichert der GitHub-Job „Datensicherung“ die komplette Datenbank (alle Sammlungen) verschlüsselt im GitHub-Branch „datensicherung“ – die letzten 60 Tage und je Monat eine Sicherung für 12 Monate. Einrichtung: Secrets <code>FIREBASE_DIENSTKONTO</code> und <code>SICHERUNG_SCHLUESSEL</code> (README → Sicherheit).</p>
         </Karte>}
         {!CLOUD && <Karte titel="Demo zurücksetzen" className="lg:col-span-2">
           <p className="text-sm text-slate-600">Setzt alle Daten auf die Beispieldaten zurück. Nur für Vorführungen gedacht.</p>

@@ -15,7 +15,10 @@ const db = admin.firestore();
 
 const daten = { erstellt: new Date().toISOString(), projekt: JSON.parse(e.FIREBASE_DIENSTKONTO).project_id, sammlungen: {} };
 let anzahl = 0;
+// Alle Sammlungen („Ordner“) der Datenbank – außer dem Postfach-Passwort (geheim/), das gehört in keine Sicherung
+const AUSNAHMEN = new Set(['geheim']);
 for (const s of await db.listCollections()) {
+  if (AUSNAHMEN.has(s.id)) continue;
   const snap = await s.get();
   daten.sammlungen[s.id] = Object.fromEntries(snap.docs.map((d) => [d.id, d.data()]));
   anzahl += snap.size;

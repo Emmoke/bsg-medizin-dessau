@@ -309,7 +309,7 @@ Bestellverwaltung (Verwaltung → Fanshop), Rechnung aus Bestellung und Verbuchu
 | Zwei-Faktor für Administratoren | Mein Profil → Zwei-Faktor-Anmeldung; Pflicht unter Datenschutz & Sicherheit → Sicherheit (in den Regeln erzwungen) |
 | Passwortrichtlinie | mind. 10 Zeichen (Admin/Vorstand 12) mit Groß-/Kleinbuchstaben und Zahl – im Portal und serverseitig |
 | App Check | reCAPTCHA v3 gegen Bots auf Formularen und Datenbank |
-| Backups | täglich verschlüsselt (Workflow „Datensicherung“), 30 Tage; zusätzlich Download im Portal – nur verschlüsselt (AES-256, Passwort) |
+| Backups | täglich verschlüsselt (Workflow „Datensicherung“, alle Sammlungen außer `geheim/`) im Branch `datensicherung`: 60 Tage, Monatserste 12 Monate (ohne Git-Verlauf, Gelöschtes ist wirklich weg); zusätzlich Download im Portal – nur verschlüsselt (AES-256, Passwort) |
 | Bankdaten (SEPA) | eigene Sammlung `bankdaten`, lesbar nur mit dem Recht „Finanzen“ (Kassenwart); der Vorstand sieht im Antrag nur die maskierte IBAN; Löschung bei Ablehnung/Austritt |
 | Benutzerliste | Mitglieder sehen nur ihr eigenes Profil; E-Mail/Telefon aller Zugänge nur für die Verwaltung |
 | Nichts Vertrauliches im Browser | Im Normalbetrieb werden nur öffentliche Inhalte im Browser zwischengespeichert; Mitglieder-, Bank-, Finanz- und Bestelldaten liegen nur im Arbeitsspeicher und sind nach dem Schließen weg (gemeinsam genutzte Rechner) |
@@ -324,7 +324,8 @@ Bestellverwaltung (Verwaltung → Fanshop), Rechnung aus Bestellung und Verbuchu
    Authentication with Identity Platform“. Danach in GitHub → Actions → „Sicherheit einrichten“ → *Run workflow*.
    Dann als Admin in „Mein Profil“ die Authenticator-App einrichten und unter Datenschutz & Sicherheit die Pflicht einschalten.
 3. **Backups:** Secret `SICHERUNG_SCHLUESSEL` (langes, zufälliges Passwort – sicher im Vorstand aufbewahren!) anlegen.
-   Wiederherstellen: Artefakt herunterladen, `SICHERUNG_SCHLUESSEL="…" node werkzeuge/entschluesseln.mjs <datei>`.
+   Wiederherstellen: Datei aus dem Branch `datensicherung` (Ordner `sicherungen/`) herunterladen,
+   `SICHERUNG_SCHLUESSEL="…" node werkzeuge/entschluesseln.mjs <datei>`.
 4. **App Check:** Google reCAPTCHA v3 → Website registrieren (Domains: `bsg-medizin-dessau.de`, `bsg-medizin-dessau.web.app`).
    Websiteschlüssel in GitHub unter Settings → Variables als `APPCHECK_SCHLUESSEL`, geheimen Schlüssel
    in der Firebase-Konsole → App Check → Web-App registrieren. Nach ein paar Tagen „Erzwingen“ für Firestore einschalten.

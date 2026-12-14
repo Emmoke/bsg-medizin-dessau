@@ -49,7 +49,7 @@ Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung 
 Beim Landesbeauftragten für den Datenschutz Sachsen-Anhalt, Leiterstraße 9, 39104 Magdeburg.
 
 § 15. Sicherheit und Datensicherung
-Die Übertragung erfolgt verschlüsselt (HTTPS). Zugriffe auf Vereinsdaten sind nach Rollen beschränkt, Administratoren melden sich mit zweitem Faktor an, alle Änderungen werden protokolliert. Sicherungen der Datenbank werden verschlüsselt erstellt und nach 30 Tagen gelöscht.
+Die Übertragung erfolgt verschlüsselt (HTTPS). Zugriffe auf Vereinsdaten sind nach Rollen beschränkt, Administratoren melden sich mit zweitem Faktor an, alle Änderungen werden protokolliert. Sicherungen der Datenbank werden verschlüsselt erstellt; tägliche Sicherungen werden nach 60 Tagen, monatliche nach 12 Monaten gelöscht.
 
 (Mustertext – bitte vor Veröffentlichung rechtlich prüfen lassen.)`;
 }
